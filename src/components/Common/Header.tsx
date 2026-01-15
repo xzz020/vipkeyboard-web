@@ -41,6 +41,8 @@ function Header() {
   const [isLoading, setIsLoading] = useState(false);
   const [loadingText, setLoadingText] = useState(t("300"));
 
+  // 移除浅色/深色皮肤切换功能
+
   // 配置项数据
   const configItems = [
     { id: 0, name: "71", color: "#3B82F6" },
@@ -212,10 +214,10 @@ function Header() {
             </Text> */}
 
             {/* 电池图标 */}
-            {/* <Flex align="center" gap={2}>
-              <Box position="relative" w="32px" h="18px"> */}
+            <Flex align="center" gap={2}>
+              <Box position="relative" w="32px" h="18px">
                 {/* 电池外框 */}
-                {/* <Box
+                <Box
                   position="absolute"
                   top="0"
                   left="0"
@@ -225,9 +227,9 @@ function Header() {
                   borderColor="rgb(71, 85, 105)"
                   borderRadius="3px"
                   bg="rgba(255, 255, 255, 0.9)"
-                /> */}
+                />
                 {/* 电池电量 */}
-                {/* <Box
+                <Box
                   position="absolute"
                   top="2px"
                   left="2px"
@@ -242,9 +244,9 @@ function Header() {
                   }
                   borderRadius="1px"
                   transition="all 0.3s ease"
-                /> */}
+                />
                 {/* 电池正极 */}
-                {/* <Box
+                <Box
                   position="absolute"
                   top="6px"
                   right="-4px"
@@ -252,9 +254,9 @@ function Header() {
                   h="6px"
                   bg="rgb(71, 85, 105)"
                   borderRadius="0 2px 2px 0"
-                /> */}
+                />
                 {/* 充电图标 */}
-                {/* {chargeFlag === 1 && (
+                {chargeFlag === 1 && (
                   <Box
                     position="absolute"
                     top="50%"
@@ -273,7 +275,7 @@ function Header() {
               <Text fontSize="sm" fontWeight="500" color="rgb(71, 85, 105)">
                 {battery}%
               </Text>
-            </Flex> */}
+            </Flex>
           </Flex>
 
           {/* 中间 Tab 导航 */}
@@ -299,6 +301,7 @@ function Header() {
 
           {/* 右侧菜单区域 */}
           <Flex align="center" gap={3} w="320px" justify="flex-end">
+            {/* 已移除：浅色/深色皮肤切换菜单 */}
             {/* 配置下拉菜单 */}
             <Menu>
               <MenuButton

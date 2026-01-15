@@ -18,6 +18,7 @@ import {
   Input,
   useToast,
   Tooltip,
+  SimpleGrid,
 } from "@chakra-ui/react";
 import {
   ChevronDownIcon,
@@ -29,13 +30,14 @@ import {
 import { motion } from "framer-motion";
 import { MainContext } from "@/src/providers/MainProvider";
 import { useTranslation } from "@/src/i18n";
+import { WebHid } from "@/src/devices/WebHid";
+import type { WebHidDevice, FilterDevice } from "@/src/types/types";
 // 动画组件
 const MotionBox = motion(Box);
 const MotionVStack = motion(VStack);
 
 function HomePage() {
   const { changeLanguage, i18n } = useTranslation("common");
-  const [currentDeviceIndex, setCurrentDeviceIndex] = useState(0);
   const [videoError, setVideoError] = useState(false);
   const [backgroundType, setBackgroundType] = useState<"video" | "image">(
     "image"
@@ -45,29 +47,18 @@ function HomePage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const toast = useToast();
   const { connectKeyboard, t } = useContext(MainContext);
+  // 真实设备列表
+  const [devices, setDevices] = useState<WebHidDevice[]>([]);
+  const [loadingDevices, setLoadingDevices] = useState(false);
 
-  // 模拟设备数据
-  const devices = [
-    {
-      id: 1,
-      name: t("80"),
-      model: t("81"),
-      image: "/products/keyboard-m81.png",
-      status: "disconnected",
-      battery: 85,
-      connectionType: "wireless",
-    },
-    {
-      id: 2,
-      name: t("80"),
-      model: t("81"),
-      image: "/products/keyboard-m81.png",
-      status: "disconnected",
-      battery: 92,
-      connectionType: "usb",
-    },
+  // 设备过滤器：限定到目标设备 (vid: 0x5566, pid: 0x000A) 以及 (vid: 0xA8A6, pid: 0x3353)
+  const hidFilters: FilterDevice[] = [
+    { vendorId: 0x5566, productId: 0x000a, usagePage: 0xff00, usage: 0x0001 },
+    { vendorId: 0xa8a6, productId: 0x3353, usagePage: 0xff01, usage: 0x0010 },
   ];
 
+  // 设备名称白名单（统一小写比较）
+  const allowedDeviceNames = new Set<string>(["keyboard", "mk1860","65x", "gaming keyboard"]);
   // 加载保存的背景设置
   useEffect(() => {
     const savedBackgroundType = localStorage.getItem("homeBackgroundType");
@@ -79,7 +70,43 @@ function HomePage() {
     if (savedCustomBackground) {
       setCustomBackground(savedCustomBackground);
     }
+    // 初始化加载设备列表
+    loadDevices(false);
+
+    // 监听HID设备连接/断开，动态刷新列表
+    const onConnect = () => loadDevices(false);
+    const onDisconnect = () => loadDevices(false);
+    try {
+      navigator.hid?.addEventListener("connect", onConnect as EventListener);
+      navigator.hid?.addEventListener("disconnect", onDisconnect as EventListener);
+    } catch (_) {}
+
+    return () => {
+      try {
+        navigator.hid?.removeEventListener("connect", onConnect as EventListener);
+        navigator.hid?.removeEventListener("disconnect", onDisconnect as EventListener);
+      } catch (_) {}
+    };
   }, []);
+
+  // 加载设备列表
+  const loadDevices = async (authorize = false) => {
+    setLoadingDevices(true);
+    try {
+      const all = await WebHid.devices(authorize, hidFilters);
+      const list = all.filter((dev) =>
+        allowedDeviceNames.has((dev.productName || "").trim().toLowerCase())
+      );
+      setDevices(list);
+      if (!authorize && list.length === 0) {
+        console.log("未发现已授权设备，可点击查找设备进行授权");
+      }
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setLoadingDevices(false);
+    }
+  };
 
   // 保存背景设置到localStorage
   const saveBackgroundSettings = (
@@ -90,22 +117,39 @@ function HomePage() {
     if (customBg) {
       localStorage.setItem("homeCustomBackground", customBg);
     }
+    try {
+      const event = new CustomEvent("backgroundSettingsChanged", {
+        detail: { type, customBg },
+      });
+      window.dispatchEvent(event);
+    } catch (_) {}
+  };
+  const handleConnect = (address?: string) => {
+    const target = devices.find((d) => d.address === address);
+    const nameLower = (target?.productName || "").trim().toLowerCase();
+    if (!target || !allowedDeviceNames.has(nameLower)) {
+      toast({
+        title: "设备不支持",
+        description: "仅支持名称为 MK1860/MK1861 或 Gaming Keyboard 的设备",
+        status: "error",
+        duration: 2000,
+        isClosable: true,
+      });
+      return;
+    }
+    connectKeyboard(hidFilters, address);
   };
 
-  const currentDevice = devices[currentDeviceIndex];
-
-  const handleConnect = () => {
-    connectKeyboard([{ usagePage: 0xff00, usage: 0x0001 }]);
-  };
-
-  const nextDevice = () => {
-    setCurrentDeviceIndex((prev) => (prev + 1) % devices.length);
-  };
-
-  const prevDevice = () => {
-    setCurrentDeviceIndex(
-      (prev) => (prev - 1 + devices.length) % devices.length
-    );
+  // 添加设备：触发授权并刷新设备列表
+  const addDevice = async () => {
+    try {
+      setLoadingDevices(true);
+      await loadDevices(true);
+    } catch (error) {
+      console.error("设备授权失败:", error);
+    } finally {
+      setLoadingDevices(false);
+    }
   };
 
   // 处理视频加载错误
@@ -212,7 +256,7 @@ function HomePage() {
               backgroundImage:
                 backgroundType === "image" && customBackground
                   ? `url(${customBackground})`
-                  : "linear-gradient(135deg,rgb(255, 255, 255) 0%,rgb(230, 230, 126) 100%)",
+                  : "url(/main_bkg.png)",
               backgroundSize: "cover",
               backgroundPosition: "center",
               backgroundRepeat: "no-repeat",
@@ -437,7 +481,46 @@ function HomePage() {
             </Text>
           </MotionVStack>
 
-          {/* 设备展示区域 */}
+          {/* 添加设备按钮 */}
+          <MotionBox
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6 }}
+          >
+            <Button
+              // 左侧图标可按需添加
+              size="lg"
+              onClick={addDevice}
+              isLoading={loadingDevices}
+              loadingText={t("1067", { defaultValue: "授权中..." })}
+              style={{
+                background:
+                  "linear-gradient(135deg, rgb(255, 140, 0) 0%, rgb(255, 165, 0) 100%)",
+                color: "white",
+                fontWeight: "600",
+                fontSize: "16px",
+                padding: "16px 48px",
+                borderRadius: "16px",
+                border: "none",
+                boxShadow: "0 4px 16px rgba(255, 165, 0, 0.3)",
+                minWidth: "200px",
+              }}
+              _hover={{
+                background:
+                  "linear-gradient(135deg, rgb(255, 120, 0) 0%, rgb(255, 145, 0) 100%)",
+                transform: "translateY(-2px)",
+                boxShadow: "0 6px 20px rgba(255, 165, 0, 0.4)",
+              }}
+              _active={{
+                transform: "translateY(0)",
+                boxShadow: "0 2px 8px rgba(255, 165, 0, 0.3)",
+              }}
+            >
+              {t("1081", { defaultValue: "+ 添加设备" })}
+            </Button>
+          </MotionBox>
+
+          {/* 设备展示区域：并行设备列表 */}
           <MotionBox
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
@@ -456,129 +539,76 @@ function HomePage() {
                 boxShadow: "0 8px 32px rgba(255, 165, 0, 0.1)",
               }}
             >
-              {/* 设备轮播控制 */}
-              <Flex justify="space-between" align="center" mb={8}>
-                <IconButton
-                  aria-label="Previous device"
-                  icon={<ChevronLeftIcon />}
-                  onClick={prevDevice}
-                  size="lg"
-                  style={{
-                    background: "rgba(255, 255, 255, 0.8)",
-                    border: "1px solid rgba(255, 165, 0, 0.3)",
-                    color: "rgb(255, 140, 0)",
-                  }}
-                  _hover={{
-                    background: "rgba(255, 165, 0, 0.1)",
-                    transform: "translateX(-2px)",
-                    boxShadow: "0 4px 12px rgba(255, 165, 0, 0.2)",
-                  }}
-                  borderRadius="full"
-                />
-
-                <VStack spacing={4} flex={1} mx={8}>
-                  <Text
-                    fontSize="2xl"
-                    fontWeight="700"
-                    color="rgb(15, 23, 42)"
-                    textAlign="center"
-                  >
-                    {currentDevice.name}
-                  </Text>
-
-                  <HStack spacing={4} justify="center">
-                    <Badge
-                      style={{
-                        background: "rgba(255, 165, 0, 0.15)",
-                        color: "rgb(255, 140, 0)",
-                        padding: "4px 12px",
-                        borderRadius: "20px",
-                        fontSize: "12px",
-                        fontWeight: "600",
-                        border: "1px solid rgba(255, 165, 0, 0.3)",
-                      }}
+              {/* 设备网格 */}
+              {devices.length === 0 ? (
+                <Text
+                  fontSize="md"
+                  color="rgb(100, 116, 139)"
+                  textAlign="center"
+                  py={6}
+                >
+                  {t("816", { defaultValue: "未识别到支持的设备" })}
+                </Text>
+              ) : (
+                <SimpleGrid minChildWidth="260px" spacing={6}>
+                  {devices.map((dev, idx) => (
+                    <VStack
+                      key={dev.address || idx}
+                      spacing={4}
+                      align="center"
+                      cursor="pointer"
+                      onClick={() => handleConnect(dev.address)}
                     >
-                      {currentDevice.model}
-                    </Badge>
-                  </HStack>
-                </VStack>
-
-                <IconButton
-                  aria-label="Next device"
-                  icon={<ChevronRightIcon />}
-                  onClick={nextDevice}
-                  size="lg"
-                  style={{
-                    background: "rgba(255, 255, 255, 0.8)",
-                    border: "1px solid rgba(255, 165, 0, 0.3)",
-                    color: "rgb(255, 140, 0)",
-                  }}
-                  _hover={{
-                    background: "rgba(255, 165, 0, 0.1)",
-                    transform: "translateX(2px)",
-                    boxShadow: "0 4px 12px rgba(255, 165, 0, 0.2)",
-                  }}
-                  borderRadius="full"
-                />
-              </Flex>
-
-              {/* 设备图片 */}
-              <Flex justify="center" mb={8}>
-                <Box
-                  style={{
-                    background: "rgba(255, 255, 255, 0.5)",
-                    borderRadius: "20px",
-                    padding: "24px",
-                    border: "1px solid rgba(255, 165, 0, 0.2)",
-                    backdropFilter: "blur(10px)",
-                    WebkitBackdropFilter: "blur(10px)",
-                  }}
-                >
-                  <Image
-                    src={currentDevice.image}
-                    alt={currentDevice.name}
-                    style={{
-                      width: "300px",
-                      height: "200px",
-                      objectFit: "contain",
-                      filter: "drop-shadow(0 4px 8px rgba(255, 165, 0, 0.1))",
-                    }}
-                  />
-                </Box>
-              </Flex>
-
-              {/* 连接按钮 */}
-              <Flex justify="center">
-                <Button
-                  size="lg"
-                  loadingText={t("811")}
-                  onClick={handleConnect}
-                  style={{
-                    background:
-                      "linear-gradient(135deg, rgb(255, 140, 0) 0%, rgb(255, 165, 0) 100%)",
-                    color: "white",
-                    fontWeight: "600",
-                    fontSize: "16px",
-                    padding: "12px 32px",
-                    borderRadius: "16px",
-                    border: "none",
-                    boxShadow: "0 4px 16px rgba(255, 165, 0, 0.3)",
-                    minWidth: "160px",
-                  }}
-                  _hover={{
-                    background:
-                      "linear-gradient(135deg, rgb(255, 120, 0) 0%, rgb(255, 145, 0) 100%)",
-                    transform: "translateY(-2px)",
-                    boxShadow: "0 6px 20px rgba(255, 165, 0, 0.4)",
-                  }}
-                  _active={{
-                    transform: "translateY(0)",
-                    boxShadow: "0 2px 8px rgba(255, 165, 0, 0.3)",
-                  }}
-                >
-                  {t("812")}
-                </Button>
-              </Flex>
+                      {/* 顶部显示产品名称 */}
+                      <Text
+                        fontSize="xl"
+                        fontWeight="700"
+                        color="rgb(15, 23, 42)"
+                        textAlign="center"
+                      >
+                        {t("80", { defaultValue: "MK1860/MK1861" })}
+                      </Text>
+                      {/* 识别到的设备名称 */}
+                      <Text
+                        fontSize="md"
+                        fontWeight="600"
+                        color="rgb(71, 85, 105)"
+                        textAlign="center"
+                      >
+                        {dev.productName || t("1064", { defaultValue: "未知设备" })}
+                      </Text>
+                      <Box
+                        w="full"
+                        maxW={{ base: "360px", md: "360px" }}
+                        style={{
+                          background: "rgba(255, 255, 255, 0.5)",
+                          borderRadius: "20px",
+                          padding: "20px",
+                          border: "1px solid rgba(255, 165, 0, 0.2)",
+                          backdropFilter: "blur(10px)",
+                          WebkitBackdropFilter: "blur(10px)",
+                          minHeight: "280px",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                        }}
+                      >
+                        <Image
+                          src="/products/keyboard.png"
+                          alt={dev.productName || "Unknown"}
+                          style={{
+                            width: "100%",
+                            height: "auto",
+                            objectFit: "contain",
+                            filter: "drop-shadow(0 4px 8px rgba(255, 165, 0, 0.1))",
+                          }}
+                        />
+                      </Box>
+                      {/* 卡片整体可点击连接 */}
+                    </VStack>
+                  ))}
+                </SimpleGrid>
+              )}
             </Box>
           </MotionBox>
 

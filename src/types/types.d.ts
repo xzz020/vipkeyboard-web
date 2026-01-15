@@ -140,3 +140,16 @@ export type KeyCodeInfo = {
     code3: number,
     lang: string
 }
+
+export type KBFuncInfo = {
+    profile: number,
+    fnLayer: number,
+    reportRate: number,
+    macMode: number,
+    keyRespond: number
+    lockWin: number,
+    lockAltF4: number,
+    lockAltTab: number,
+    sleepTimer: number,
+    deepsleepTime: number,
+}

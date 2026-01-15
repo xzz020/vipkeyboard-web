@@ -44,7 +44,16 @@ export class KeyboardAPI {
   }
 
   getConnectMode() {
-    return (this.getProductId() == 0x000A) ? 'USB': '2.4G';
+    //return (this.getProductId() == 0x000A) ? 'USB': '2.4G';
+    const productId = this.getProductId();
+    // 有线模式: pid: 0x000a
+    // 2.4G模式: pid: 0x3353
+    if (productId == 0x000a) {
+      return 'USB';
+    } else if (productId == 0x3353) {
+      return '2.4G';
+    }
+    return 'USB'; // 默认返回USB
   }
 
   refresh(address: string) {

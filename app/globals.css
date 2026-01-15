@@ -318,6 +318,18 @@ body {
   }
 }
 
+/* 适配Chakra颜色模式的全局背景与文本颜色 */
+html.chakra-ui-dark body,
+[data-theme="dark"] body {
+  background: rgb(18, 18, 22) !important;
+  color: #f8fafc !important;
+}
+
+html.chakra-ui-light body,
+[data-theme="light"] body {
+  background: rgb(242, 243, 247) !important;
+}
+
 @layer utilities {
   .text-balance {
     text-wrap: balance;

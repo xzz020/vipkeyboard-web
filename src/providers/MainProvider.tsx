@@ -148,7 +148,8 @@ export function MainProvider({ children }: { children: ReactNode }) {
   // 多选按键
   const [multiSelectKeys, setMultiSelectKeys] = useState<number[]>([]);
   // 当前颜色
-  const [currentColor, setCurrentColor] = useState<string>("#FF0000");
+  // 默认颜色与设备同步的默认值保持一致（0x0091FF）
+  const [currentColor, setCurrentColor] = useState<string>("#0091FF");
 
   // 键盘按键信息
   const [keyInfos, setKeyInfos] = useState<KeyInfo[]>([]);
@@ -188,7 +189,7 @@ export function MainProvider({ children }: { children: ReactNode }) {
   // 加载键盘默认配置
   const loadKeyboardDefaultConfig = async () => {
     try {
-      let defaultConfig: any = await import("@/src/data/layout/k100.json");
+      let defaultConfig: any = await import("@/src/data/layout/k104.json");
 
       // 遍历键盘按键布局，生成按键信息
       const standardLayerKeys = defaultConfig.default.layouts.keys.map(
@@ -231,11 +232,11 @@ export function MainProvider({ children }: { children: ReactNode }) {
           type: 0,
           mode: i,
           brightness: 200, // 默认亮度200 (范围0-255)
-          speed: 3, // 默认速度3 (范围0-3)
+          speed: 3, // 默认速度3 (范围1-6)
           direction: 0,
-          colorful: 0,
+          colorful: 1, // 出厂默认彩色
           colorValue: 0x0091ff, // 默认蓝色
-          colorIndex: 0,
+          colorIndex: 8, // 预设索引默认彩色
           lockWin: 0,
           lockAltF4: 0,
           lockAltTab: 0,
@@ -288,7 +289,10 @@ export function MainProvider({ children }: { children: ReactNode }) {
   };
 
   // 连接设备
-  const connectKeyboard = async (filter: FilterDevice[] | undefined) => {
+  const connectKeyboard = async (
+    filter: FilterDevice[] | undefined,
+    address?: string
+  ) => {
     // 这里判断是否是演示模式
     // if (1) {
     //   return initDemo();
@@ -300,7 +304,7 @@ export function MainProvider({ children }: { children: ReactNode }) {
       connectedKeyboard.onListeners = [];
     }
     // 连接设备
-    const newDevice = await connectDeviceHID(filter);
+    const newDevice = await connectDeviceHID(filter || [], address);
     if (newDevice === undefined) {
       console.log("connectedKeyboard undefined, not find device!");
       setDeviceStatus(false);
@@ -440,11 +444,12 @@ export function MainProvider({ children }: { children: ReactNode }) {
     setProfiles(_.cloneDeep(newProfiles));
     localStorage.setItem(localProfileName, JSON.stringify(newProfiles));
     setKeyInfos(newProfiles[profileIndex].kbKeys);
-    setKeyColor(newProfiles[profileIndex].keyColor);
+    //setKeyColor(newProfiles[profileIndex].keyColor);
     if (connectedKeyboard) {
-      await connectedKeyboard.setLightInfo(
-        newProfiles[profileIndex].lightInfo[0]
-      );
+      // 保持当前灯光，不在切换配置时下发灯光
+      // await connectedKeyboard.setLightInfo(
+      //   newProfiles[profileIndex].lightInfo[0]
+      // );
       await connectedKeyboard.setAllKeyInfo(newProfiles[profileIndex].kbKeys);
     }
   };
@@ -479,7 +484,7 @@ export function MainProvider({ children }: { children: ReactNode }) {
       console.log("[restoreKeyboardFactorySettings] 开始恢复出厂设置");
 
       // 获取默认配置
-      let defaultConfig: any = await import("@/src/data/layout/k100.json");
+      let defaultConfig: any = await import("@/src/data/layout/k104.json");
 
       // 遍历键盘按键布局，生成按键信息
       const standardLayerKeys = defaultConfig.default.layouts.keys.map(
@@ -523,16 +528,38 @@ export function MainProvider({ children }: { children: ReactNode }) {
       }));
 
       // 更新状态和存储
-      setProfiles(newProfiles);
-      localStorage.setItem(localProfileName, JSON.stringify(newProfiles));
+      // 出厂重置后，将灯光默认设置为彩色
+      const resetLightInfo: LightInfo[] = [];
+      for (let i = 0; i < 22; i++) {
+        resetLightInfo.push({
+          name: `Light${i}`,
+          lang: "",
+          status: 1,
+          type: 0,
+          mode: i,
+          brightness: 200,
+          speed: 3,
+          direction: 0,
+          colorful: 1,
+          colorValue: 0x0091ff,
+          colorIndex: 8,
+          lockWin: 0,
+          lockAltF4: 0,
+          lockAltTab: 0,
+        });
+      }
+      const newProfilesWithLight = newProfiles.map(p => ({ ...p, lightInfo: resetLightInfo }));
+      setProfiles(newProfilesWithLight);
+      localStorage.setItem(localProfileName, JSON.stringify(newProfilesWithLight));
 
       // 更新当前显示的按键信息
       const currentProfileKeys = _.cloneDeep(newProfiles[profileIndex].kbKeys);
       setKeyInfos(currentProfileKeys);
 
       // 更新灯光信息
-      const lightInfo = _.cloneDeep(newProfiles[profileIndex].lightInfo);
-      setLightInfo(lightInfo);
+      //const lightInfo = _.cloneDeep(newProfiles[profileIndex].lightInfo);
+      //setLightInfo(lightInfo);
+       setLightInfo(resetLightInfo);
       setCurrentLightMode(0x00);
 
       // 重置锁定状态

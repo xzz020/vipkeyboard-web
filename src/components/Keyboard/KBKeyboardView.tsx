@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useContext } from "react";
-import keyboardData from "@/src/data/layout/k100.json";
+import keyboardData from "@/src/data/layout/k104.json";
 import { KeyInfo } from "@/src/types/types";
 import { MainContext } from "@/src/providers/MainProvider";
 import KeyboardLayer from "./KeyboardLayer";
@@ -85,6 +85,8 @@ function KBKeyboardView() {
     multiSelectKeys,
     setMultiSelectKeys,
     updateKeyboardKeyColor,
+    lightInfo,
+    setLightInfo,
     t,
   } = useContext(MainContext);
 
@@ -108,8 +110,14 @@ function KBKeyboardView() {
   // 是否在按键设置界面
   const isKeySettingTab = currentTab === "kb-keyremap";
   
-  // 是否在自定义灯光模式
-  const isCustomLightMode = currentTab === "kb-light" && currentLightMode === 0x0d;
+  // 当前模式值：优先从 lightInfo 当前索引项读取，否则使用 currentLightMode
+  const currentModeValue: number = (() => {
+    const item = Array.isArray(lightInfo) ? lightInfo[currentLightMode] : undefined;
+    return typeof item?.mode === 'number' ? item.mode : currentLightMode;
+  })();
+
+  // 是否在自定义灯光模式（设备模式值 >= 128）
+  const isCustomLightMode = currentTab === "kb-light" && currentModeValue >= 128;
 
   const keyClick = (index: number, event?: React.MouseEvent) => {
     // 自定义灯光模式下的按键点击处理
@@ -353,19 +361,79 @@ function KBKeyboardView() {
 
   // 获取按键颜色的辅助函数
   const getKeyColorValue = (index: number): string => {
-    const keyColorItem = keyColor[index];
-    return keyColorItem?.keyColor || "rgba(255, 0, 0, 0.3)";
+    // 使用布局中的硬件 index 进行匹配，避免数组顺序导致错位
+    const hwIndex = layoutKeys[index]?.index ?? index;
+    const keyColorItem = keyColor.find((k) => k.index === hwIndex);
+    return keyColorItem?.keyColor || "transparent";
   };
 
   // 处理鼠标按下开始拖拽
-  const handleKeyMouseDown = (index: number) => {
+  // 确保设备进入自定义模式（base + 128），在自定义按键配色前调用
+  const ensureCustomModeForCurrentSelection = async () => {
+    if (!connectedKeyboard) return;
+    const selectedIndex = currentLightMode;
+    const template = Array.isArray(lightInfo) ? lightInfo[selectedIndex] : undefined;
+    const baseValue = (() => {
+      if (typeof template?.mode === 'number') {
+        return template.mode >= 128 ? template.mode - 128 : template.mode;
+      }
+      return selectedIndex;
+    })();
+    const finalMode = baseValue + 128;
+    // 已经是目标自定义模式则不重复下发
+    if (typeof template?.mode === 'number' && template.mode === finalMode) {
+      return;
+    }
+    const newLight = template
+      ? { ...template, mode: finalMode }
+      : {
+          name: `Light${selectedIndex}`,
+          lang: "",
+          status: 1,
+          type: 0,
+          mode: finalMode,
+          brightness: 200,
+          speed: 3,
+          direction: 0,
+          colorful: 1,
+          colorValue: 0x0091ff,
+          colorIndex: 8,
+          lockWin: 0,
+          lockAltF4: 0,
+          lockAltTab: 0,
+        };
+    try {
+      const updated = Array.isArray(lightInfo) ? [...lightInfo] : [];
+      updated[selectedIndex] = newLight as any;
+      setLightInfo(updated);
+      console.log(`[Light] 自定义按键颜色，确保下发自定义模式 mode=${finalMode} (基础mode=${baseValue}, index=${selectedIndex})`);
+      await connectedKeyboard.setLightInfo(newLight as any);
+    } catch (e) {
+      console.error("设置自定义模式失败:", e);
+    }
+  };
+
+  const handleKeyMouseDown = async (index: number) => {
     if (isCustomLightMode) {
+      await ensureCustomModeForCurrentSelection();
       setIsDragging(true);
-      const newKeyColors = _.cloneDeep(keyColor); // 深拷贝当前按键信息
-      newKeyColors[index] = {
-        ...newKeyColors[index],
-        keyColor: currentColor
-      };
+      const newKeyColors = _.cloneDeep(keyColor); // 深拷贝当前按键颜色
+      const hwIndex = layoutKeys[index]?.index ?? index;
+      const pos = newKeyColors.findIndex(k => k.index === hwIndex);
+      if (pos >= 0) {
+        newKeyColors[pos] = {
+          ...newKeyColors[pos],
+          keyColor: currentColor,
+        };
+      } else {
+        // 若不存在对应索引的颜色项，则新增一项
+        newKeyColors.push({
+          index: hwIndex,
+          keyValue: layoutKeys[index]?.code || 0,
+          keyName: layoutKeys[index]?.name || "",
+          keyColor: currentColor,
+        });
+      }
       setKeyColor(newKeyColors);
       updateKeyboardKeyColor(newKeyColors);
       console.log("newKeyColors", newKeyColors);
@@ -383,13 +451,26 @@ function KBKeyboardView() {
   };
 
   // 自定义灯光模式相关功能
-  const handleKeyMouseEnter = (index: number) => {
+  const handleKeyMouseEnter = async (index: number) => {
     if (isCustomLightMode && isDragging) {
-      const newKeyColors = _.cloneDeep(keyColor); // 深拷贝当前按键信息
-      newKeyColors[index] = {
-        ...newKeyColors[index],
-        keyColor: currentColor
-      };
+      await ensureCustomModeForCurrentSelection();
+      const newKeyColors = _.cloneDeep(keyColor); // 深拷贝当前按键颜色
+      const hwIndex = layoutKeys[index]?.index ?? index;
+      const pos = newKeyColors.findIndex(k => k.index === hwIndex);
+      if (pos >= 0) {
+        newKeyColors[pos] = {
+          ...newKeyColors[pos],
+          keyColor: currentColor,
+        };
+      } else {
+        // 若不存在对应索引的颜色项，则新增一项
+        newKeyColors.push({
+          index: hwIndex,
+          keyValue: layoutKeys[index]?.code || 0,
+          keyName: layoutKeys[index]?.name || "",
+          keyColor: currentColor,
+        });
+      }
       setKeyColor(newKeyColors);
       updateKeyboardKeyColor(newKeyColors);
       console.log("newKeyColors", newKeyColors);
@@ -465,12 +546,13 @@ function KBKeyboardView() {
     }
 
     // 自定义灯光模式
-    if (currentLightMode === 13) {
+    if (isCustomLightMode) {
       // 返回按键自定义颜色或默认颜色
       return getKeyColorValue(index);
     }
 
-    const mode = currentLightMode || 0;
+    // 普通模式下使用基础 mode 显示效果
+    const mode = (currentModeValue >= 128 ? currentModeValue - 128 : currentModeValue) || 0;
     const time = Date.now() / 1000;
 
     // 计算按键到键盘中心的距离

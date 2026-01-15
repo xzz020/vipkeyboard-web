@@ -15,7 +15,7 @@ import {
   NumberIncrementStepper,
   NumberDecrementStepper,
 } from "@chakra-ui/react";
-import { useContext, useState } from "react";
+import { useContext, useState, useEffect } from "react";
 import { MainContext } from "@/src/providers/MainProvider";
 import { MacroProfile } from "@/src/types/types";
 
@@ -26,7 +26,7 @@ interface MacroKeySettingProps {
 }
 
 function MacroKeySetting({ selectedKeyIndex, fnLayer, onSave }: MacroKeySettingProps) {
-  const { t, macroProfiles } = useContext(MainContext);
+  const { t, macroProfiles, keyInfos } = useContext(MainContext);
   const [selectedMacro, setSelectedMacro] = useState<number>(-1);
   const [selectedMacroType, setSelectedMacroType] = useState<number>(0);
   const [loopCount, setLoopCount] = useState<number>(1);
@@ -55,6 +55,31 @@ function MacroKeySetting({ selectedKeyIndex, fnLayer, onSave }: MacroKeySettingP
     }
   ];
 
+  // 当选中按键/层或按键信息变化时，根据按键上保存的宏信息回填宏与循环设置
+  useEffect(() => {
+    if (selectedKeyIndex === -1) return;
+    const key = keyInfos?.[selectedKeyIndex];
+    if (!key) return;
+    const isFn = fnLayer === 1;
+    const savedType = isFn ? key.fnType : key.type;
+    if (savedType === 0x70) {
+      const macroIndex = isFn ? key.fnCode1 : key.code1;
+      const countVal = isFn ? key.fnCode2 : key.code2;
+      const macroTypeVal = isFn ? key.fnCode3 : key.code3;
+
+      if (typeof macroIndex === "number" && macroIndex >= 0 && macroIndex < macroProfiles.length) {
+        setSelectedMacro(macroIndex);
+        setSelectedMacroType(typeof macroTypeVal === "number" ? macroTypeVal : 0);
+        setLoopCount(typeof countVal === "number" && countVal > 0 ? countVal : 1);
+        return;
+      }
+    }
+    // 未设置宏或不合法则回默认显示（循环次数）
+    setSelectedMacro(-1);
+    setSelectedMacroType(0);
+    setLoopCount(1);
+  }, [selectedKeyIndex, fnLayer, keyInfos, macroProfiles]);
+
   // 处理保存
   const handleSave = () => {
     if (selectedMacro === -1) {
@@ -72,7 +97,6 @@ function MacroKeySetting({ selectedKeyIndex, fnLayer, onSave }: MacroKeySettingP
       });
       return;
     }
-
     onSave(selectedMacro, selectedMacroType, selectedMacroType === 0 ? loopCount : undefined);
   };
 
@@ -123,7 +147,10 @@ function MacroKeySetting({ selectedKeyIndex, fnLayer, onSave }: MacroKeySettingP
               cursor="pointer"
               border="1px solid"
               borderColor={selectedMacro === index ? selectedColor : "transparent"}
-              onClick={() => setSelectedMacro(index)}
+              onClick={() => {
+                setSelectedMacro(index);
+                // 不重置循环方式与次数，保持当前选择或按键已保存的值
+              }}
               transition="all 0.2s"
               _hover={{
                 bg: "rgba(255, 165, 0, 0.1)",
@@ -183,7 +210,10 @@ function MacroKeySetting({ selectedKeyIndex, fnLayer, onSave }: MacroKeySettingP
           <Box overflowY="auto" mb={3}>
             <RadioGroup
               value={selectedMacroType.toString()}
-              onChange={(val) => setSelectedMacroType(parseInt(val))}
+              onChange={(val) => {
+                const newType = parseInt(val);
+                setSelectedMacroType(newType);
+              }}
               isDisabled={selectedKeyIndex === -1}
             >
               <Flex direction="column" gap={2}>
@@ -234,7 +264,9 @@ function MacroKeySetting({ selectedKeyIndex, fnLayer, onSave }: MacroKeySettingP
                         <Flex align="center" gap={2} ml={4}>
                           <NumberInput
                             value={loopCount}
-                            onChange={(_, value) => setLoopCount(value)}
+                            onChange={(_, value) => {
+                              setLoopCount(value);
+                            }}
                             min={1}
                             max={255}
                             w="80px"

@@ -200,7 +200,7 @@ function KBDeviceInfo() {
               </Flex>
               <Flex  align="center">
                 <Text fontWeight="500" color={textColor} width={0.2}>
-                  {t("772")}
+                  {/* {t("772")}
                 </Text>
                 <Badge
                   marginLeft={10} 
@@ -215,7 +215,7 @@ function KBDeviceInfo() {
                 </Badge>
               </Flex>
               <Flex  align="center">
-                <Text fontWeight="500" color={textColor} width={0.2}>
+                <Text fontWeight="500" color={textColor} width={0.2}> */}
                   {t("775")}
                 </Text>
                 <HStack marginLeft={10} >
@@ -266,7 +266,7 @@ function KBDeviceInfo() {
                   fontSize="sm"
                   lineHeight="1.5"
                 >
-                  {t("781")}
+                  {/* {t("781")}
                 </Text>
                 <Button
                   w="100%"
@@ -311,7 +311,7 @@ function KBDeviceInfo() {
                   color={subTextColor}
                   fontSize="sm"
                   lineHeight="1.5"
-                >
+                > */}
                   {t("783")}
                 </Text>
                 <Button

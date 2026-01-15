@@ -241,7 +241,7 @@ function MainKeyboard() {
               backgroundImage:
                 backgroundType === "image" && customBackground
                   ? `url(${customBackground})`
-                  : "linear-gradient(135deg,rgb(255, 255, 255) 0%,rgb(230, 230, 126) 100%)",
+                  : "url(/main_bkg.png)",
               backgroundSize: "cover",
               backgroundPosition: "center",
               backgroundRepeat: "no-repeat",

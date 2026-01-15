@@ -379,8 +379,9 @@ function MacroActionList({
             <Button
               variant="outline"
               onClick={closeEditModal}
-              borderColor="gray.300"
-              _hover={{ bg: "rgba(0, 0, 0, 0.05)" }}
+              borderColor="rgba(255, 165, 0, 0.4)"
+                  color="rgb(255, 140, 0)"
+              _hover={{ bg: "rgba(243, 162, 13, 0.1)" }}
             >
               {t("1035")}
             </Button>

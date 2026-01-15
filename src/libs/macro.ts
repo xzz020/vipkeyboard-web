@@ -1,4 +1,4 @@
-import { MacroAction } from "@/src/types/types";
+import { MacroAction, MacroProfile } from "@/src/types/types";
 import { eventCode2Keycode } from "./keycode";
 import { shiftFrom16Bit, shiftTo16Bit } from "@/src/devices/KeyboardAPI";
 import keyInfoJson from "@/src/config/keyinfos.json";
@@ -12,10 +12,10 @@ import keyInfoJson from "@/src/config/keyinfos.json";
 //     delay?: number  //延时
 // }
 
-// export type Macro = {
-//     name: string,
-//     list: MacroAction[]
-// }
+export type Macro = {
+    name: string,
+    list: MacroAction[]
+}
 
 const codeMouseName = ['Mouse L-Button', 'Mouse M-Button', 'Mouse R-Button', 'Mouse Backward', 'Mouse Forward'];
 
@@ -29,56 +29,56 @@ const getName = (code: number, type: number) => {
     }
 }
 
-// export const parseMacro = (macroData: number[], macroArr: MouseMacro[]) => {
-//     let newMacroArr: MouseMacro[] = macroArr.map((macro, index) => {
+export const parseMacro = (macroData: number[], macroArr: MacroProfile[]) => {
+    let newMacroArr: MacroProfile[] = macroArr.map((macro, index) => {
 
-//         if (macroData[index * 2] == 0xff && macroData[index * 2 + 1] == 0xff) {
-//             return macro;
-//         }
-//         if (macroData[index * 2] == 0x0) {
-//             return macro;
-//         }
+        if (macroData[index * 2] == 0xff && macroData[index * 2 + 1] == 0xff) {
+            return macro;
+        }
+        if (macroData[index * 2] == 0x0) {
+            return macro;
+        }
 
-//         let offset = shiftTo16Bit([macroData[index * 2], macroData[index * 2 + 1]]);
+        let offset = shiftTo16Bit([macroData[index * 2], macroData[index * 2 + 1]]);
 
-//         if (offset > 4096) {
-//             return macro;
-//         }
+        if (offset > 4096) {
+            return macro;
+        }
 
-//         let end = false
-//         let list = [];
-//         do {
-//             const delay = shiftTo16Bit([macroData[offset], macroData[offset + 1]]);
-//             console.log(macroData[offset + 2]);
-//             let type = 0x01; // 鼠标
-//             if ((macroData[offset + 2] & 0b111111) == 2) {
-//                 type = 0x02;
-//             } else if ((macroData[offset + 2] & 0b111111) == 4) {
-//                 type = 0x03; // 滚轮
-//             }
-//             // const type = macroData[ offset+2] >> 1 & 0x1 ? 2 : 1;
-//             const action = macroData[offset + 2] >> 6 & 0x1 ? 1 : 2;
-//             const code = macroData[offset + 3];
-//             list.push({
-//                 name: getName(code, type),
-//                 code,
-//                 type,
-//                 action,
-//                 delay
-//             })
-//             end = (macroData[offset + 2] >> 7 & 0x1 ? true : false) || macroData[offset + 2] == 0;
-//             offset += 4;
-//         }
-//         while (!end)
+        let end = false
+        let list: MacroAction[] = [];
+        do {
+            const delay = shiftTo16Bit([macroData[offset], macroData[offset + 1]]);
+            console.log(macroData[offset + 2]);
+            let type = 0x01; // 鼠标
+            if ((macroData[offset + 2] & 0b111111) == 2) {
+                type = 0x02;
+            } else if ((macroData[offset + 2] & 0b111111) == 4) {
+                type = 0x03; // 滚轮
+            }
+            // const type = macroData[ offset+2] >> 1 & 0x1 ? 2 : 1;
+            const action = macroData[offset + 2] >> 6 & 0x1 ? 1 : 2;
+            const code = macroData[offset + 3];
+            list.push({
+                name: getName(code, type),
+                code,
+                type,
+                action,
+                delay
+            })
+            end = (macroData[offset + 2] >> 7 & 0x1 ? true : false) || macroData[offset + 2] == 0;
+            offset += 4;
+        }
+        while (!end)
 
-//         return {
-//             ...macro,
-//             list
-//         };
-//     });
+        return {
+            ...macro,
+            list
+        };
+    });
 
-//     return newMacroArr;
-// }
+    return newMacroArr;
+}
 
 // 获取宏数据
 export const getMacroData = (keyIndex: number, type: number, delayTime: number, actionArr: MacroAction[]) => {

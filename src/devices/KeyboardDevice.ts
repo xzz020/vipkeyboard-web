@@ -11,16 +11,31 @@ import { WebHid } from "./WebHid";
 import _ from "lodash"
 
 // 连接设备的HID接口
-export const connectDeviceHID = async (filters: FilterDevice[]  = []): Promise<DeviceComm | undefined> => {
+export const connectDeviceHID = async (
+  filters: FilterDevice[] = [],
+  address?: string
+): Promise<DeviceComm | undefined> => {
+  // 如果提供了地址，则优先使用该地址连接
+  if (address) {
+    // 如果缓存中没有该地址，尝试刷新设备列表
+    if (!WebHid.hid_cache[address]) {
+      await WebHid.devices(false, filters);
+    }
+    if (WebHid.hid_cache[address]) {
+      return new DeviceComm(new KeyboardAPI(address));
+    }
+    // 若仍未找到，则继续使用过滤器自动选择
+  }
+
   const devices = await WebHid.devices(false, filters);
   if (devices.length > 1) {
-    const sortDevices = devices.sort((a, b) => a.vendorId - b.vendorId)
+    const sortDevices = devices.sort((a, b) => a.vendorId - b.vendorId);
     return new DeviceComm(new KeyboardAPI(sortDevices[0].address));
   } else if (devices.length == 1) {
     return new DeviceComm(new KeyboardAPI(devices[0].address));
   } else {
     return undefined;
-  }   
+  }
 };
 
 export const shiftLoFrom16Bit = (value: number): number => {
@@ -155,7 +170,7 @@ export class DeviceComm {
       type: data[10],
       mode: data[11],
       brightness: data[12],
-      speed: 4 - data[13],
+      speed: 5 - data[13],
       direction: data[14],
       colorIndex: data[15],
       colorful: data[16],
@@ -190,7 +205,7 @@ export class DeviceComm {
     data[10] = lightInfo.type;
     data[11] = lightInfo.mode;
     data[12] = lightInfo.brightness;
-    data[13] = 4 - lightInfo.speed;
+    data[13] = 5 - lightInfo.speed;
     data[14] = lightInfo.direction;
     data[15] = lightInfo.colorful;
     data[17] = (lightInfo.colorValue >> 16) & 0xFF;
@@ -208,6 +223,7 @@ export class DeviceComm {
     if (lightInfo.lockAltF4) {
       data[26] |= 0x04; // bit 2
     }
+    console.log("setLightInfo", data);
     
     await this.setData(data);
 

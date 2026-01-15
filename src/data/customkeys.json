@@ -214,7 +214,7 @@
                 "code3": 0
             },
             {
-                "name": "1",
+                "name": "1！",
                 "type": 16,
                 "code": "KC_1",
                 "code1": 0,
@@ -222,7 +222,7 @@
                 "code3": 0
             },
             {
-                "name": "2",
+                "name": "2@",
                 "type": 16,
                 "code": "KC_2",
                 "code1": 0,
@@ -230,7 +230,7 @@
                 "code3": 0
             },
             {
-                "name": "3",
+                "name": "3#",
                 "type": 16,
                 "code": "KC_3",
                 "code1": 0,
@@ -238,7 +238,7 @@
                 "code3": 0
             },
             {
-                "name": "4",
+                "name": "4$",
                 "type": 16,
                 "code": "KC_4",
                 "code1": 0,
@@ -246,7 +246,7 @@
                 "code3": 0
             },
             {
-                "name": "5",
+                "name": "5%",
                 "type": 16,
                 "code": "KC_5",
                 "code1": 0,
@@ -254,7 +254,7 @@
                 "code3": 0
             },
             {
-                "name": "6",
+                "name": "6^",
                 "type": 16,
                 "code": "KC_6",
                 "code1": 0,
@@ -262,7 +262,7 @@
                 "code3": 0
             },
             {
-                "name": "7",
+                "name": "7&",
                 "type": 16,
                 "code": "KC_7",
                 "code1": 0,
@@ -270,7 +270,7 @@
                 "code3": 0
             },
             {
-                "name": "8",
+                "name": "8*",
                 "type": 16,
                 "code": "KC_8",
                 "code1": 0,
@@ -278,7 +278,7 @@
                 "code3": 0
             },
             {
-                "name": "9",
+                "name": "9(",
                 "type": 16,
                 "code": "KC_9",
                 "code1": 0,
@@ -286,7 +286,7 @@
                 "code3": 0
             },
             {
-                "name": "0",
+                "name": "0)",
                 "type": 16,
                 "code": "KC_0",
                 "code1": 0,
@@ -302,7 +302,7 @@
                 "code3": 0
             },
             {
-                "name": "-",
+                "name": "- —",
                 "type": 16,
                 "code": "KC_MINS",
                 "code1": 0,
@@ -310,7 +310,7 @@
                 "code3": 0
             },
             {
-                "name": "=",
+                "name": "= +",
                 "type": 16,
                 "code": "KC_EQL",
                 "code1": 0,
@@ -318,7 +318,7 @@
                 "code3": 0
             },
             {
-                "name": "[",
+                "name": "[ {",
                 "type": 16,
                 "code": "KC_LBRC",
                 "code1": 0,
@@ -326,7 +326,7 @@
                 "code3": 0
             },
             {
-                "name": "]",
+                "name": "] }",
                 "type": 16,
                 "code": "KC_RBRC",
                 "code1": 0,
@@ -334,7 +334,7 @@
                 "code3": 0
             },
             {
-                "name": "\\",
+                "name": "\\ |",
                 "type": 16,
                 "code": "KC_BSLS",
                 "code1": 0,
@@ -342,7 +342,7 @@
                 "code3": 0
             },
             {
-                "name": ";",
+                "name": ";：",
                 "type": 16,
                 "code": "KC_SCLN",
                 "code1": 0,
@@ -350,7 +350,7 @@
                 "code3": 0
             },
             {
-                "name": "'",
+                "name": "'“",
                 "type": 16,
                 "code": "KC_QUOT",
                 "code1": 0,
@@ -358,7 +358,7 @@
                 "code3": 0
             },
             {
-                "name": "`",
+                "name": "`~",
                 "type": 16,
                 "code": "KC_GRV",
                 "code1": 0,
@@ -366,7 +366,7 @@
                 "code3": 0
             },
             {
-                "name": ",",
+                "name": ",<",
                 "type": 16,
                 "code": "KC_COMM",
                 "code1": 0,
@@ -374,7 +374,7 @@
                 "code3": 0
             },
             {
-                "name": ".",
+                "name": ".>",
                 "type": 16,
                 "code": "KC_DOT",
                 "code1": 0,
@@ -382,7 +382,7 @@
                 "code3": 0
             },
             {
-                "name": "/",
+                "name": "/?",
                 "type": 16,
                 "code": "KC_SLSH",
                 "code1": 0,
@@ -403,86 +403,6 @@
                 "type": 16,
                 "code1": 0,
                 "code2": 41,
-                "code3": 0
-            },
-            {
-                "name": "Tab",
-                "code": "KC_TAB",
-                "type": 16,
-                "code1": 0,
-                "code2": 43,
-                "code3": 0
-            },
-            {
-                "name": "Caps",
-                "code": "KC_CAPS",
-                "type": 16,
-                "code1": 0,
-                "code2": 57,
-                "code3": 0
-            },
-            {
-                "name": "Shift",
-                "code": "KC_LSFT",
-                "type": 16,
-                "code1": 0,
-                "code2": 225,
-                "code3": 0
-            },
-            {
-                "name": "Ctrl",
-                "code": "KC_LCTL",
-                "type": 16,
-                "code1": 0,
-                "code2": 224,
-                "code3": 0
-            },
-            {
-                "name": "Alt",
-                "code": "KC_LALT",
-                "type": 16,
-                "code1": 0,
-                "code2": 226,
-                "code3": 0
-            },
-            {
-                "name": "Win",
-                "code": "KC_LGUI",
-                "type": 16,
-                "code1": 0,
-                "code2": 227,
-                "code3": 0
-            },
-            {
-                "name": "Menu",
-                "code": "KC_APP",
-                "type": 16,
-                "code1": 0,
-                "code2": 101,
-                "code3": 0
-            },
-            {
-                "name": "Enter",
-                "code": "KC_ENT",
-                "type": 16,
-                "code1": 0,
-                "code2": 40,
-                "code3": 0
-            },
-            {
-                "name": "Bksp",
-                "code": "KC_BSPC",
-                "type": 16,
-                "code1": 0,
-                "code2": 42,
-                "code3": 0
-            },
-            {
-                "name": "Del",
-                "code": "KC_DEL",
-                "type": 16,
-                "code1": 0,
-                "code2": 76,
                 "code3": 0
             },
             {
@@ -581,12 +501,134 @@
                 "code2": 69,
                 "code3": 0
             },
+           
+            {
+                "name": "Tab",
+                "code": "KC_TAB",
+                "type": 16,
+                "code1": 0,
+                "code2": 43,
+                "code3": 0
+            },
+            {
+                "name": "Caps",
+                "code": "KC_CAPS",
+                "type": 16,
+                "code1": 0,
+                "code2": 57,
+                "code3": 0
+            },
+            {
+                "name": "Shift_L",
+                "code": "KC_LSFT",
+                "type": 16,
+                "code1": 0,
+                "code2": 225,
+                "code3": 0
+            },
+            {
+                "name": "Ctrl_L",
+                "code": "KC_LCTL",
+                "type": 16,
+                "code1": 0,
+                "code2": 224,
+                "code3": 0
+            },
+            {
+                "name": "Alt_L",
+                "code": "KC_LALT",
+                "type": 16,
+                "code1": 0,
+                "code2": 226,
+                "code3": 0
+            },
+            {
+                "name": "Win_L",
+                "code": "KC_LGUI",
+                "type": 16,
+                "code1": 0,
+                "code2": 227,
+                "code3": 0
+            },
+            {
+                "name": "Shift_R",
+                "code": "KC_RSFT",
+                "type": 16,
+                "code1": 0,
+                "code2": 229,
+                "code3": 0
+            },
+            {
+                "name": "Ctrl_R",
+                "code": "KC_RCTL",
+                "type": 16,
+                "code1": 0,
+                "code2": 228,
+                "code3": 0
+            },
+            {
+                "name": "Alt_R",
+                "code": "KC_RALT",
+                "type": 16,
+                "code1": 0,
+                "code2": 230,
+                "code3": 0
+            },
+            {
+                "name": "Win_R",
+                "code": "KC_RGUI",
+                "type": 16,
+                "code1": 0,
+                "code2": 231,
+                "code3": 0
+            },
+            {
+                "name": "APP",
+                "code": "KC_APP",
+                "type": 16,
+                "code1": 0,
+                "code2": 101,
+                "code3": 0
+            },
+            {
+                "name": "Enter",
+                "code": "KC_ENT",
+                "type": 16,
+                "code1": 0,
+                "code2": 40,
+                "code3": 0
+            },
+            {
+                "name": "Back",
+                "code": "KC_BSPC",
+                "type": 16,
+                "code1": 0,
+                "code2": 42,
+                "code3": 0
+            },
+            
             {
                 "name": "Print",
                 "code": "KC_PSCR",
                 "type": 16,
                 "code1": 0,
                 "code2": 70,
+                "code3": 0
+            },
+            {
+                "name": "ScrollLK",
+                "code": "KC_SLCK",
+                "type": 16,
+                "code1": 0,
+                "code2": 71,
+                "code3": 0
+            },
+            {
+                "name": "Pause",
+                "code": "KC_PAUS",
+                "type": 16,
+                "code1": 0,
+                "code2": 72,
                 "code3": 0
             },
             {
@@ -606,19 +648,27 @@
                 "code3": 0
             },
             {
-                "name": "End",
-                "code": "KC_END",
-                "type": 16,
-                "code1": 0,
-                "code2": 77,
-                "code3": 0
-            },
-            {
                 "name": "PgUp",
                 "code": "KC_PGUP",
                 "type": 16,
                 "code1": 0,
                 "code2": 75,
+                "code3": 0
+            },
+            {
+                "name": "Del",
+                "code": "KC_DEL",
+                "type": 16,
+                "code1": 0,
+                "code2": 76,
+                "code3": 0
+            },
+            {
+                "name": "End",
+                "code": "KC_END",
+                "type": 16,
+                "code1": 0,
+                "code2": 77,
                 "code3": 0
             },
             {
@@ -660,23 +710,33 @@
                 "code1": 0,
                 "code2": 79,
                 "code3": 0
-            },
-            {
-                "name": "RCtrl",
-                "code": "KC_RCTL",
-                "type": 16,
-                "code1": 0,
-                "code2": 228,
-                "code3": 0
-            },
-            {
-                "name": "RAlt",
-                "code": "KC_RALT",
-                "type": 16,
-                "code1": 0,
-                "code2": 230,
-                "code3": 0
             }
+        ]
+    },
+    {
+        "id": "98",
+        "langid": "98",
+        "label": "数字键盘",
+        "width": "label",
+        "keycodes": [
+            { "name": "Num Lock", "code": "KC_NLCK", "type": 16, "code1": 0, "code2": 83, "code3": 0 },
+            { "name": "Num /", "code": "KC_PSLS", "type": 16, "code1": 0, "code2": 84, "code3": 0 },
+            { "name": "Num *", "code": "KC_PAST", "type": 16, "code1": 0, "code2": 85, "code3": 0 },
+            { "name": "Num -", "code": "KC_PMNS", "type": 16, "code1": 0, "code2": 86, "code3": 0 },
+            { "name": "Num +", "code": "KC_PPLS", "type": 16, "code1": 0, "code2": 87, "code3": 0 },
+            { "name": "Num Enter", "code": "KC_PENT", "type": 16, "code1": 0, "code2": 88, "code3": 0 },
+            { "name": "Num 1", "code": "KC_P1", "type": 16, "code1": 0, "code2": 89, "code3": 0 },
+            { "name": "Num 2", "code": "KC_P2", "type": 16, "code1": 0, "code2": 90, "code3": 0 },
+            { "name": "Num 3", "code": "KC_P3", "type": 16, "code1": 0, "code2": 91, "code3": 0 },
+            { "name": "Num 4", "code": "KC_P4", "type": 16, "code1": 0, "code2": 92, "code3": 0 },
+            { "name": "Num 5", "code": "KC_P5", "type": 16, "code1": 0, "code2": 93, "code3": 0 },
+            { "name": "Num 6", "code": "KC_P6", "type": 16, "code1": 0, "code2": 94, "code3": 0 },
+            { "name": "Num 7", "code": "KC_P7", "type": 16, "code1": 0, "code2": 95, "code3": 0 },
+            { "name": "Num 8", "code": "KC_P8", "type": 16, "code1": 0, "code2": 96, "code3": 0 },
+            { "name": "Num 9", "code": "KC_P9", "type": 16, "code1": 0, "code2": 97, "code3": 0 },
+            { "name": "Num 0", "code": "KC_P0", "type": 16, "code1": 0, "code2": 98, "code3": 0 },
+            { "name": "Num .", "code": "KC_PDOT", "type": 16, "code1": 0, "code2": 99, "code3": 0 }
+           
         ]
     },
     {
@@ -1013,5 +1073,12 @@
                 "code3": 0
             }
         ]
+    },
+    {
+        "id": "97",
+        "langid": "97",
+        "label": "组合键",
+        "width": "label",
+        "keycodes": []
     }
 ]

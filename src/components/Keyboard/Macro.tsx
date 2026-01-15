@@ -125,22 +125,22 @@ function Macro() {
     if (startRecord) {
       window.document.addEventListener("keydown", addAction);
       window.document.addEventListener("keyup", addAction);
-      //window.document.addEventListener("mousedown", addAction);
-      //window.document.addEventListener("mouseup", addAction);
+      window.document.addEventListener("mousedown", addAction);
+      window.document.addEventListener("mouseup", addAction);
       //window.document.addEventListener('wheel', addAction);
     } else {
       window.document.removeEventListener("keydown", addAction);
       window.document.removeEventListener("keyup", addAction);
-      //window.document.removeEventListener("mousedown", addAction);
-      //window.document.removeEventListener("mouseup", addAction);
+      window.document.removeEventListener("mousedown", addAction);
+      window.document.removeEventListener("mouseup", addAction);
       //window.document.removeEventListener('wheel', addAction);
     }
 
     return () => {
       window.document.removeEventListener("keydown", addAction);
       window.document.removeEventListener("keyup", addAction);
-      //window.document.removeEventListener("mousedown", addAction);
-      //window.document.removeEventListener("mouseup", addAction);
+      window.document.removeEventListener("mousedown", addAction);
+      window.document.removeEventListener("mouseup", addAction);
       //window.document.removeEventListener('wheel', addAction);
     };
   }, [startRecord, lastActionTime, delayTime, delayType]);
@@ -836,7 +836,7 @@ function Macro() {
                   </RadioGroup>
                 </Box>
 
-                {false &&  <Box className="p-3" style={{
+                {true &&  <Box className="p-3" style={{
                   ...transparentBgStyle,
                   backgroundColor: "rgba(255, 255, 255, 0.2)",
                   boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)"

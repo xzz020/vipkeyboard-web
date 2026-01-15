@@ -17,7 +17,6 @@ import {
   HStack,
   Switch,
   Radio,
-  RadioGroup,
   Stack,
   Input,
   Select,
@@ -51,378 +50,138 @@ function KBLightSetting() {
     connectedKeyboard,
     lightInfo,
     setLightInfo,
+    currentTab,
     currentColor,
     setCurrentColor,
     t,
   } = useContext(MainContext);
 
-  // 将lightModes移到组件内部并使用useMemo
-  // const lightModes = useMemo<LightModeType[]>(
-  //   () => [
-  //     {
-  //       id: "mode_6",
-  //       lang: "327",
-  //       mode: 0x06,
-  //       name: t("1002"),
-  //       icon: "●",
-  //       supportSpeed: true,
-  //       supportBrightness: true,
-  //       supportSingleColor: true,
-  //       category: "dynamic",
-  //       description: "静态单色",
-  //     },
-  //     {
-  //       id: "mode_7",
-  //       lang: "328",
-  //       mode: 0x07,
-  //       name: t("1003"),
-  //       icon: "◉",
-  //       supportSpeed: true,
-  //       supportBrightness: true,
-  //       supportSingleColor: true,
-  //       category: "dynamic",
-  //       description: "扩散效果",
-  //     },
-  //     {
-  //       id: "mode_8",
-  //       lang: "329",
-  //       mode: 0x08,
-  //       name: t("1004"),
-  //       icon: "✿",
-  //       supportSpeed: true,
-  //       supportBrightness: true,
-  //       supportSingleColor: false,
-  //       category: "dynamic",
-  //       description: "梅花效果",
-  //     },
-  //     {
-  //       id: "mode_9",
-  //       lang: "320",
-  //       mode: 0x09,
-  //       name: t("1005"),
-  //       icon: "❀",
-  //       supportSpeed: true,
-  //       supportBrightness: true,
-  //       supportSingleColor: false,
-  //       category: "dynamic",
-  //       description: "百花效果",
-  //     },
-  //     {
-  //       id: "mode_10",
-  //       lang: "321",
-  //       mode: 0x0a,
-  //       name: t("1006"),
-  //       icon: "↔",
-  //       supportSpeed: true,
-  //       supportBrightness: true,
-  //       supportSingleColor: true,
-  //       category: "dynamic",
-  //       description: "一字放射",
-  //     },
-  //     {
-  //       id: "mode_11",
-  //       lang: "322",
-  //       mode: 0x0b,
-  //       name: t("1007"),
-  //       icon: "⟲",
-  //       supportSpeed: true,
-  //       supportBrightness: true,
-  //       supportSingleColor: true,
-  //       category: "dynamic",
-  //       description: "旋转效果",
-  //     },
-  //     {
-  //       id: "mode_12",
-  //       lang: "323",
-  //       mode: 0x0c,
-  //       name: t("1000"),
-  //       icon: "≈",
-  //       supportSpeed: true,
-  //       supportBrightness: true,
-  //       supportSingleColor: true,
-  //       category: "dynamic",
-  //       description: "回形跑马灯",
-  //     },
-  //     {
-  //       id: "mode_13",
-  //       lang: "324",
-  //       mode: 0x0d,
-  //       name: t("1001"),
-  //       icon: "∿",
-  //       supportSpeed: true,
-  //       supportBrightness: true,
-  //       supportSingleColor: true,
-  //       category: "dynamic",
-  //       description: "蛇形跑马灯",
-  //     },
-  //     {
-  //       id: "mode_14",
-  //       lang: "330",
-  //       mode: 0x0e,
-  //       name: t("1008"),
-  //       icon: "◔",
-  //       supportSpeed: true,
-  //       supportBrightness: true,
-  //       supportSingleColor: false,
-  //       category: "dynamic",
-  //       description: "汇聚效果",
-  //     },
-  //     {
-  //       id: "mode_0",
-  //       lang: "300",
-  //       mode: 0x00,
-  //       name: t("1009"),
-  //       icon: "●",
-  //       supportSpeed: true,
-  //       supportBrightness: true,
-  //       supportSingleColor: true,
-  //       category: "static",
-  //       description: "波浪效果",
-  //     },
-  //     {
-  //       id: "mode_1",
-  //       lang: "301",
-  //       mode: 0x01,
-  //       name: t("1010"),
-  //       icon: "◐",
-  //       supportSpeed: true,
-  //       supportBrightness: true,
-  //       supportSingleColor: true,
-  //       category: "dynamic",
-  //       description: "波光效果",
-  //     },
-  //     {
-  //       id: "mode_2",
-  //       lang: "302",
-  //       mode: 0x02,
-  //       name: t("1011"),
-  //       icon: "✿",
-  //       supportSpeed: true,
-  //       supportBrightness: true,
-  //       supportSingleColor: false,
-  //       category: "dynamic",
-  //       description: "光谱循环",
-  //     },
-  //     {
-  //       id: "mode_3",
-  //       lang: "303",
-  //       mode: 0x03,
-  //       name: t("1012"),
-  //       icon: "≈",
-  //       supportSpeed: true,
-  //       supportBrightness: true,
-  //       supportSingleColor: false,
-  //       category: "dynamic",
-  //       description: "海浪效果",
-  //     },
-  //     {
-  //       id: "mode_4",
-  //       lang: "325",
-  //       mode: 0x04,
-  //       name: t("1013"),
-  //       icon: "●",
-  //       supportSpeed: true,
-  //       supportBrightness: true,
-  //       supportSingleColor: true,
-  //       category: "dynamic",
-  //       description: "单点效果",
-  //     },
-  //     {
-  //       id: "mode_5",
-  //       lang: "326",
-  //       mode: 0x05,
-  //       name: t("1014"),
-  //       icon: "⊛",
-  //       supportSpeed: true,
-  //       supportBrightness: true,
-  //       supportSingleColor: true,
-  //       category: "dynamic",
-  //       description: "呼吸效果",
-  //     },
-  //   ],
-  //   [t]
-  // ); // 添加t作为依赖项，确保语言改变时重新计算
+ 
   const lightModes: LightModeType[] = [
     {
-      id: "mode_0",
-      lang: "300",
-      mode: 0x00,
-      name: t("1009"),
-      icon: "●",
-      supportSpeed: true,
-      supportBrightness: true,
-      supportSingleColor: true,
-      category: "static",
-      description: "波浪",
+      id: "mode_0",lang: "300",mode: 0x00,name: t("1101"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
     },
     {
-      id: "mode_1",
-      lang: "301",
-      mode: 0x01,
-      name: t("1010"),
-      icon: "◉",
-      supportSpeed: true,
-      supportBrightness: true,
-      supportSingleColor: true,
-      category: "dynamic",
-      description: "波光效果",
+      id: "mode_1",lang: "301",mode: 0x01,name: t("1102"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
     },
     {
-      id: "mode_2",
-      lang: "302",
-      mode: 0x02,
-      name: t("1011"),
-      icon: "✿",
-      supportSpeed: true,
-      supportBrightness: true,
-      supportSingleColor: false,
-      category: "dynamic",
-      description: "光谱效果",
+      id: "mode_2",lang: "302",mode: 0x02,name: t("1103"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
     },
     {
-      id: "mode_3",
-      lang: "303",
-      mode: 0x03,
-      name: t("1012"),
-      icon: "❀",
-      supportSpeed: true,
-      supportBrightness: true,
-      supportSingleColor: true,
-      category: "dynamic",
-      description: "海浪效果",
+      id: "mode_3",lang: "303",mode: 0x03,name: t("1104"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
     },
     {
-      id: "mode_4",
-      lang: "325",
-      mode: 0x04,
-      name: t("1013"),
-      icon: "↔",
-      supportSpeed: false,
-      supportBrightness: true,
-      supportSingleColor: true,
-      category: "dynamic",
-      description: "单点",
+      id: "mode_4",lang: "304",mode: 0x04,name: t("1105"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
     },
     {
-      id: "mode_5",
-      lang: "326",
-      mode: 0x05,
-      name: t("1014"),
-      icon: "⟲",
-      supportSpeed: true,
-      supportBrightness: true,
-      supportSingleColor: true,
-      category: "dynamic",
-      description: "呼吸效果",
+      id: "mode_5",lang: "305",mode: 0x05,name: t("1106"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
     },
     {
-      id: "mode_6",
-      lang: "327",
-      mode: 0x06,
-      name: t("1002"),
-      icon: "◯",
-      supportSpeed: false,
-      supportBrightness: true,
-      supportSingleColor: true,
-      category: "dynamic",
-      description: "静态",
+      id: "mode_6",lang: "306",mode: 0x06,name: t("1107"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
     },
     {
-      id: "mode_7",
-      lang: "328",
-      mode: 0x07,
-      name: t("1003"),
-      icon: "∿",
-      supportSpeed: true,
-      supportBrightness: true,
-      supportSingleColor: true,
-      category: "dynamic",
-      description: "扩散",
+      id: "mode_7",lang: "307",mode: 0x07,name: t("1108"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
     },
     {
-      id: "mode_8",
-      lang: "329",
-      mode: 0x08,
-      name: t("1006"),
-      icon: "⊕",
-      supportSpeed: false,
-      supportBrightness: true,
-      supportSingleColor: true,
-      category: "dynamic",
-      description: "一字放射效果",
+      id: "mode_8",lang: "308",mode: 0x08,name: t("1109"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
     },
     {
-      id: "mode_9",
-      lang: "320",
-      mode: 0x09,
-      name: t("1007"),
-      icon: "〜",
-      supportSpeed: true,
-      supportBrightness: true,
-      supportSingleColor: true,
-      category: "dynamic",
-      description: "旋转效果",
+      id: "mode_9",lang: "309",mode: 0x09,name: t("1110"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
     },
     {
-      id: "mode_10",
-      lang: "321",
-      mode: 0x0a,
-      name: t("1000"),
-      icon: "◐",
-      supportSpeed: true,
-      supportBrightness: true,
-      supportSingleColor: true,
-      category: "dynamic",
-      description: "回形跑马效果",
+      id: "mode_10",lang: "310",mode: 0x0a,name: t("1111"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
     },
     {
-      id: "mode_11",
-      lang: "322",
-      mode: 0x0b,
-      name: t("1001"),
-      icon: "⊛",
-      supportSpeed: true,
-      supportBrightness: true,
-      supportSingleColor: true,
-      category: "dynamic",
-      description: "蛇形跑马灯效果",
+      id: "mode_11",lang: "311",mode: 0x0b,name: t("1112"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
     },
     {
-      id: "mode_12",
-      lang: "323",
-      mode: 0x0c,
-      name: t("1008"),
-      icon: "≈",
-      supportSpeed: true,
-      supportBrightness: true,
-      supportSingleColor: false,
-      category: "dynamic",
-      description: "汇聚效果",
+      id: "mode_12",lang: "312",mode: 0x0c,name: t("1113"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+    },
+    {
+      id: "mode_13",lang: "313",mode: 0x0d,name: t("1114"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+    },
+    {
+      id: "mode_14",lang: "314",mode: 0x0e,name: t("1115"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+    },
+    {
+      id: "mode_15",lang: "315",mode: 0x0f,name: t("1116"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+    },
+    {
+      id: "mode_16",lang: "316",mode: 0x10,name: t("1117"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+    },
+    {
+      id: "mode_17",lang: "317",mode: 0x11,name: t("1118"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+    },
+    {
+      id: "mode_18",lang: "318",mode: 0x12,name: t("1119"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+    },
+    {
+      id: "mode_19",lang: "319",mode: 0x13,name: t("1120"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+    },
+    {
+      id: "mode_20",lang: "320",mode: 0x14,name: t("1121"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+    },
+    {
+      id: "mode_21",lang: "321",mode: 0x15,name: t("1122"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+    },
+    {
+      id: "mode_22",lang: "322",mode: 0x16,name: t("1123"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+    },
+    {
+      id: "mode_23",lang: "323",mode: 0x17,name: t("1124"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+    },
+    {
+      id: "mode_24",lang: "324",mode: 0x18,name: t("1125"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+    },
+    {
+      id: "mode_25",lang: "325",mode: 0x19,name: t("1126"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+    },
+    {
+      id: "mode_26",lang: "326",mode: 0x1a,name: t("1127"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+    },
+    {
+      id: "mode_27",lang: "327",mode: 0x1b,name: t("1128"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+    },
+    {
+      id: "mode_28",lang: "328",mode: 0x1c,name: t("1129"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+    },
+    {
+      id: "mode_29",lang: "329",mode: 0x1d,name: t("1130"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+    },
+    {
+      id: "mode_30",lang: "330",mode: 0x1e,name: t("1131"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+    },
+    {
+      id: "mode_31",lang: "331",mode: 0x1f,name: t("1132"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+    },
+    {
+      id: "mode_32",lang: "332",mode: 0x20,name: t("1133"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+    },
+    {
+      id: "mode_33",lang: "333",mode: 0x21,name: t("1134"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+    },
+    {
+      id: "mode_34",lang: "334",mode: 0x22,name: t("1135"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+    },
+    {
+      id: "mode_35",lang: "335",mode: 0x23,name: t("1136"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+    },
+    {
+      id: "mode_36",lang: "336",mode: 0x24,name: t("1137"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+    },
+    {
+      id: "mode_37",lang: "337",mode: 0x25,name: t("1138"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+    },
+    {
+      id: "mode_38",lang: "338",mode: 0x26,name: t("1139"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+    },
+    {
+      id: "mode_39",lang: "339",mode: 0x27,name: t("1140"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
     },
     // {
-    //   id: "mode_13",
-    //   lang: "324",
-    //   mode: 0x0d,
-    //   name: t("1029"),
-    //   icon: "●",
-    //   supportSpeed: false,
-    //   supportBrightness: true,
-    //   supportSingleColor: true,
-    //   category: "dynamic",
-    //   description: "自定义灯效",
+    //   id: "mode_40",lang: "340",mode: 0xa9,name: t("1141"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
     // },
-    // {
-    //   id: "mode_14",
-    //   lang: "330",
-    //   mode: 0x0e,
-    //   name: t("1008"),
-    //   icon: "◔",
-    //   supportSpeed: true,
-    //   supportBrightness: true,
-    //   supportSingleColor: false,
-    //   category: "dynamic",
-    //   description: "汇聚效果",
-    // },
+    
   ];
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -431,8 +190,8 @@ function KBLightSetting() {
   // 状态管理
   const [lightType, setLightType] = useState("backlight"); // 'backlight' 或 'keylight'
   const [selectedMode, setSelectedMode] = useState(currentLightMode); // 默认选中"静态"
-  const [speed, setSpeed] = useState(3); // 速度范围0~3，默认中间值
-  const [brightness, setBrightness] = useState(200); // 亮度范围0~255，默认中间值
+  const [speed, setSpeed] = useState(3); // 速度范围1~6，默认中间值
+  const [brightness, setBrightness] = useState(255); // 亮度范围0~255，默认中间值
   const [direction, setDirection] = useState("向右");
   const [isCustomColor, setIsCustomColor] = useState(false);
   const [colorPickerPosition, setColorPickerPosition] = useState({
@@ -444,6 +203,13 @@ function KBLightSetting() {
   const [isDragging, setIsDragging] = useState(false); // 是否正在拖拽
   const [dragType, setDragType] = useState<"palette" | "hue" | null>(null); // 拖拽类型
   const [selectedPreset, setSelectedPreset] = useState<number | null>(null); // 选中的预设颜色
+  const [suppressPresetOnce, setSuppressPresetOnce] = useState(true); // 首次挂载或设备重连时，清空预设一次
+  // 已移除灯效形式切换，仅保留灯效列表与自定义入口
+  // 记录两种样式下最近一次选择的基础灯效索引
+  const [lastNormalIndex, setLastNormalIndex] = useState<number | null>(null);
+  const [lastCustomIndex, setLastCustomIndex] = useState<number | null>(null);
+  // 正在下发灯效，避免设备同步覆盖首次点击
+  const [isSettingLight, setIsSettingLight] = useState(false);
 
   // 样式计算
   const bgColor = useColorModeValue(
@@ -484,26 +250,198 @@ function KBLightSetting() {
     };
   }, []);
 
-  // 处理灯光模式选择
-  const handleLightMode = (modeIndex: number) => {
-    setSelectedMode(modeIndex);
+  // 设备重连时，下一次设备同步只清空一次预设勾选
+  useEffect(() => {
+    if (connectedKeyboard) {
+      setSuppressPresetOnce(true);
+    }
+  }, [connectedKeyboard]);
+
+  // 从设备同步当前模式、亮度与速度，确保刷新/切换后显示设备上报数据
+  useEffect(() => {
+    // 如果当前正在下发灯效，跳过设备同步，避免覆盖用户第一次点击的选择
+    if (isSettingLight) {
+      console.log('[Light] 正在下发灯效，暂缓设备同步');
+      return;
+    }
+    if (!connectedKeyboard) return;
+    connectedKeyboard
+      .getLightInfo()
+      .then((devLight: any) => {
+        // 设备上报的模式值，用于恢复当前模式与形式
+        if (typeof devLight?.mode === "number") {
+          const deviceMode: number = devLight.mode;
+          const isCustom = deviceMode >= 128;
+          const baseValue = isCustom ? deviceMode - 128 : deviceMode;
+          const idx = lightModes.findIndex((m) => m.mode === baseValue);
+          if (idx >= 0) {
+            setSelectedMode(isCustom ? 128 : idx);
+            setCurrentLightMode(idx);
+            // 记录设备当前样式下的最近选择
+            if (isCustom) {
+              setLastCustomIndex(idx);
+            } else {
+              setLastNormalIndex(idx);
+            }
+            console.log(
+              `[Light] 设备上报模式: ${deviceMode} -> 样式=${isCustom ? "custom" : "normal"}, 基础mode=${baseValue}, index=${idx}`
+            );
+          } else {
+            console.warn(
+              `[Light] 未找到匹配的基础mode=${baseValue}，保持当前选择`
+            );
+          }
+        }
+
+        if (typeof devLight?.brightness === "number") {
+          setBrightness(devLight.brightness);
+        }
+        if (typeof devLight?.speed === "number") {
+          setSpeed(devLight.speed);
+        }
+        // 同步设备的颜色相关状态：colorValue，并尽量恢复预设
+        if (typeof devLight?.colorValue === "number") {
+          const hex = `#${devLight.colorValue
+            .toString(16)
+            .padStart(6, "0")
+            .toUpperCase()}`;
+          setCurrentColor(hex);
+          const rgb = hexToRgb(hex);
+          if (rgb) setRgbValues(rgb);
+        }
+
+        // 优先使用上下文中保存的lightInfo（切页返回时可记忆）
+        const savedInfo = Array.isArray(lightInfo)
+          ? lightInfo[currentLightMode]
+          : null;
+        if (savedInfo) {
+          if (suppressPresetOnce) {
+            // 刷新/重连场景：不设置预设勾选，只同步 isCustomColor
+            setIsCustomColor(savedInfo.colorful === 1);
+          } else {
+            if (savedInfo.colorful === 1) {
+              setSelectedPreset(8);
+              setIsCustomColor(true);
+            } else if (typeof savedInfo.colorIndex === "number") {
+              setSelectedPreset(savedInfo.colorIndex);
+              setIsCustomColor(false);
+            } else {
+              setSelectedPreset(8);
+              setIsCustomColor(true);
+            }
+          }
+          return;
+        }
+
+        // 其次使用设备上报的colorful/colorIndex
+        if (typeof devLight?.colorful === "number") {
+          if (suppressPresetOnce) {
+            // 刷新/重连场景：不设置预设勾选，只同步 isCustomColor
+            setIsCustomColor(devLight.colorful === 1);
+          } else {
+            if (devLight.colorful === 1) {
+              setSelectedPreset(8);
+              setIsCustomColor(true);
+            } else if (typeof devLight?.colorIndex === "number") {
+              setSelectedPreset(devLight.colorIndex);
+              setIsCustomColor(false);
+            } else {
+              setSelectedPreset(8);
+              setIsCustomColor(true);
+            }
+          }
+        } else {
+          // 缺省情况：默认彩色
+          if (suppressPresetOnce) {
+            // 刷新/重连场景：不设置预设勾选，只同步 isCustomColor
+            setIsCustomColor(true);
+          } else {
+            setSelectedPreset(8);
+            setIsCustomColor(true);
+          }
+        }
+      })
+      .catch((error: any) => {
+        console.error("同步设备灯光信息失败:", error);
+      });
+  }, [connectedKeyboard, currentLightMode, isSettingLight]);
+
+  // 在进入灯效页时（currentTab变为 kb-light）且处于刷新/重连会话下，清空一次预设勾选
+  useEffect(() => {
+    if (currentTab === "kb-light") {
+      setSelectedPreset(null);
+    } else {
+      setSelectedPreset(null);
+    }
+  }, [currentTab, suppressPresetOnce]);
+
+  // 切页返回到灯效时，根据上下文中的lightInfo恢复预设颜色勾选与颜色值
+  useEffect(() => {
+    const info = Array.isArray(lightInfo) ? lightInfo[currentLightMode] : null;
+    if (!info) return;
+    if (typeof info.colorValue === "number") {
+      const hex = `#${info.colorValue
+        .toString(16)
+        .padStart(6, "0")
+        .toUpperCase()}`;
+      setCurrentColor(hex);
+      const rgb = hexToRgb(hex);
+      if (rgb) setRgbValues(rgb);
+    }
+    if (!suppressPresetOnce) {
+      // 同一会话内切回：正常回填
+      if (info.colorful === 1) {
+        setSelectedPreset(8);
+        setIsCustomColor(true);
+      } else if (typeof info.colorIndex === "number") {
+        setSelectedPreset(info.colorIndex);
+        setIsCustomColor(false);
+      }
+    }
+  }, [lightInfo, currentLightMode, currentTab, suppressPresetOnce]);
+
+  // 计算设备模式值：普通用 LightModeType.mode，自定义为 base + 128
+  const computeDeviceModeValue = (
+    modeIndex: number,
+    style: 'normal' | 'custom' = 'normal'
+  ) => {
+    const baseModeValue = lightModes[modeIndex]?.mode ?? modeIndex;
+    const final = style === 'custom' ? baseModeValue + 128 : baseModeValue;
+    return final;
+  };
+
+  // 处理灯光模式选择（支持样式覆盖）
+  const handleLightMode = async (modeIndex: number, styleOverride?: 'normal' | 'custom') => {
+    const usedStyle = styleOverride ?? 'normal';
+    // UI 选中：自定义模式用 128 作为标记，其它使用具体索引
+    setSelectedMode(usedStyle === 'custom' ? 128 : modeIndex);
+    // 上下文用于索引 lightInfo：保持为基础灯效索引
     setCurrentLightMode(modeIndex);
+
+    // 切换灯效后，预设颜色默认选择为“彩色”
+    const defaultPresetIndex = 8; // 混彩索引
+    setSelectedPreset(defaultPresetIndex);
+    setIsCustomColor(true);
 
     if (connectedKeyboard) {
       try {
+        const finalMode = computeDeviceModeValue(modeIndex, usedStyle);
+        console.log(
+          `[Light] 下发 mode=${finalMode} (形式=${usedStyle}, 基础mode=${lightModes[modeIndex]?.mode}, index=${modeIndex})`
+        );
         // 创建新的灯光信息对象
         const newLightInfo: any = {
           name: `Light${modeIndex}`,
           lang: "",
           status: 1, // 开启状态
           type: lightType === "backlight" ? 0 : 1, // 0=背光, 1=键光
-          mode: modeIndex, // 灯光模式 0-21
-          brightness: brightness, // 亮度 0-4
-          speed: speed, // 速度 0-255
+          mode: finalMode, // 按灯效形式计算后的模式值
+          brightness: brightness, // 亮度 0-255
+          speed: speed, // 速度 1-6
           direction: direction === "向右" ? 0 : 1, // 方向 0=向右, 1=向左
-          colorful: selectedPreset === 7 ? 1 : 0, // 混彩标志
+          colorful: 1, // 切换灯效后默认彩色
           colorValue: parseInt(currentColor.replace("#", ""), 16), // 颜色值
-          colorIndex: selectedPreset || 0, // 预设颜色索引
+          colorIndex: defaultPresetIndex, // 预设颜色索引（彩色）
           lockWin: 0,
           lockAltF4: 0,
           lockAltTab: 0,
@@ -515,6 +453,8 @@ function KBLightSetting() {
           updatedLightInfo[modeIndex] = {
             ...updatedLightInfo[modeIndex],
             ...newLightInfo,
+            colorful: 1,
+            colorIndex: defaultPresetIndex,
           };
         } else {
           updatedLightInfo[modeIndex] = newLightInfo;
@@ -522,9 +462,18 @@ function KBLightSetting() {
         setLightInfo(updatedLightInfo);
 
         // 发送到设备
-        connectedKeyboard.setLightInfo(newLightInfo);
+        setIsSettingLight(true);
+        await connectedKeyboard.setLightInfo(newLightInfo);
+        setIsSettingLight(false);
+        // 更新两种样式下的最近选择
+        if (usedStyle === 'custom') {
+          setLastCustomIndex(modeIndex);
+        } else {
+          setLastNormalIndex(modeIndex);
+        }
       } catch (error) {
         console.error("设置灯光模式失败:", error);
+        setIsSettingLight(false);
       }
     }
   };
@@ -537,7 +486,7 @@ function KBLightSetting() {
       try {
         // 创建更新的灯光信息
         const updatedLightInfo = lightInfo.map((item: any, index: number) =>
-          index === selectedMode
+          index === currentLightMode
             ? {
                 ...item,
                 brightness: value,
@@ -548,8 +497,8 @@ function KBLightSetting() {
         setLightInfo(updatedLightInfo);
 
         // 发送到设备
-        if (updatedLightInfo[selectedMode]) {
-          connectedKeyboard.setLightInfo(updatedLightInfo[selectedMode]);
+        if (updatedLightInfo[currentLightMode]) {
+          connectedKeyboard.setLightInfo(updatedLightInfo[currentLightMode]);
         }
 
         console.log("设置亮度:", value);
@@ -567,7 +516,7 @@ function KBLightSetting() {
       try {
         // 创建更新的灯光信息
         const updatedLightInfo = lightInfo.map((item: any, index: number) =>
-          index === selectedMode
+          index === currentLightMode
             ? {
                 ...item,
                 speed: value,
@@ -578,8 +527,8 @@ function KBLightSetting() {
         setLightInfo(updatedLightInfo);
 
         // 发送到设备
-        if (updatedLightInfo[selectedMode]) {
-          connectedKeyboard.setLightInfo(updatedLightInfo[selectedMode]);
+        if (updatedLightInfo[currentLightMode]) {
+          connectedKeyboard.setLightInfo(updatedLightInfo[currentLightMode]);
         }
 
         console.log("设置速度:", value);
@@ -597,7 +546,7 @@ function KBLightSetting() {
       try {
         // 创建更新的灯光信息
         const updatedLightInfo = lightInfo.map((item: any, index: number) =>
-          index === selectedMode
+          index === currentLightMode
             ? {
                 ...item,
                 direction: newDirection === "向右" ? 0 : 1,
@@ -608,8 +557,8 @@ function KBLightSetting() {
         setLightInfo(updatedLightInfo);
 
         // 发送到设备
-        if (updatedLightInfo[selectedMode]) {
-          connectedKeyboard.setLightInfo(updatedLightInfo[selectedMode]);
+        if (updatedLightInfo[currentLightMode]) {
+          connectedKeyboard.setLightInfo(updatedLightInfo[currentLightMode]);
         }
 
         console.log("设置方向:", newDirection);
@@ -631,11 +580,15 @@ function KBLightSetting() {
       try {
         // 创建更新的灯光信息
         const updatedLightInfo = lightInfo.map((item: any, index: number) =>
-          index === selectedMode
+          index === currentLightMode
             ? {
                 ...item,
                 colorValue: parseInt(newColor.replace("#", ""), 16),
-                colorful: presetIndex === 7 ? 1 : 0,
+                colorful: presetIndex === 8 ? 1 : 0,
+                colorIndex:
+                  presetIndex !== undefined && presetIndex !== null
+                    ? presetIndex
+                    : item?.colorIndex ?? 0,
               }
             : item
         );
@@ -647,8 +600,8 @@ function KBLightSetting() {
         setLightInfo(updatedLightInfo);
 
         // 发送到设备
-        if (updatedLightInfo[selectedMode]) {
-          connectedKeyboard.setLightInfo(updatedLightInfo[selectedMode]);
+        if (updatedLightInfo[currentLightMode]) {
+          connectedKeyboard.setLightInfo(updatedLightInfo[currentLightMode]);
         }
 
         console.log("设置颜色:", newColor, "预设索引:", presetIndex);
@@ -910,6 +863,7 @@ function KBLightSetting() {
     { name: "紫色", color: "#FF00FF" },
     { name: "青色", color: "#00FFFF" },
     { name: "白色", color: "#FFFFFF" },
+    { name: "橙色", color: "#FF5000" },
   ];
 
   // 处理预设颜色选择
@@ -920,7 +874,7 @@ function KBLightSetting() {
 
   // 处理混彩选择
   const handleMixedColorSelect = () => {
-    handleColorChange(currentColor, 7); // 混彩的索引为7
+    handleColorChange(currentColor, 8); // 混彩的索引为8（因新增橙色）
     setIsCustomColor(true);
   };
 
@@ -969,41 +923,78 @@ function KBLightSetting() {
             <Heading size="sm" mb={4} color={textColor}>
               {t("1015")}
             </Heading>
+            <Box mb={3}>
+              {/* 已移除灯效形式切换，仅保留灯效列表与自定义入口 */}
+            </Box>
             <Grid
-              templateColumns="repeat(3, 1fr)"
+              templateColumns="repeat(5, 1fr)"
               gap={2}
-              h="100%"
-              maxH="280px"
+              maxH="260px"
               overflowY="auto"
-              pr={3}
               css={{
                 "&::-webkit-scrollbar": {
-                  width: "10px",
+                  width: "8px",
                 },
                 "&::-webkit-scrollbar-track": {
-                  background: "rgba(255, 140, 0, 0.15)",
-                  borderRadius: "12px",
-                  border: "2px solid rgba(255, 140, 0, 0.3)",
-                  margin: "4px 0",
+                  background: "rgba(0, 0, 0, 0.1)",
+                  borderRadius: "8px",
                 },
                 "&::-webkit-scrollbar-thumb": {
-                  background: "linear-gradient(180deg, rgba(255, 140, 0, 0.8), rgba(255, 140, 0, 0.9))",
-                  borderRadius: "12px",
-                  border: "2px solid rgba(255, 140, 0, 1)",
-                  boxShadow: "0 2px 8px rgba(255, 140, 0, 0.3)",
-                },
-                "&::-webkit-scrollbar-thumb:hover": {
-                  background: "linear-gradient(180deg, rgba(255, 140, 0, 0.9), rgba(255, 140, 0, 1))",
-                  boxShadow: "0 4px 12px rgba(255, 140, 0, 0.5)",
-                },
-                "&::-webkit-scrollbar-thumb:active": {
-                  background: "rgba(255, 140, 0, 1)",
-                },
-                "&::-webkit-scrollbar-corner": {
-                  background: "transparent",
+                  background: "rgba(255, 140, 0, 0.3)",
+                  borderRadius: "8px",
                 },
               }}
             >
+              {/* 自定义模式入口卡片 */}
+              <Box
+                p={3}
+                textAlign="center"
+                borderRadius="md"
+                cursor="pointer"
+                bg={selectedMode === 128 ? selectedCardBgColor : cardBgColor}
+                onClick={() => {
+                  const baseIndex = selectedMode === 128
+                    ? (lastNormalIndex ?? 0)
+                    : selectedMode;
+                  handleLightMode(baseIndex, 'custom');
+                }}
+                transition="all 0.2s ease"
+                border="1px solid"
+                borderColor={
+                  selectedMode === 128
+                    ? "rgb(255, 140, 0)"
+                    : "rgba(255, 140, 0, 0.2)"
+                }
+                _hover={{
+                  bg:
+                    selectedMode === 128
+                      ? selectedCardBgColor
+                      : "rgba(255, 140, 0, 0.1)",
+                  borderColor: "rgba(255, 140, 0, 0.5)",
+                  transform: "translateY(-1px)",
+                }}
+                boxShadow={
+                  selectedMode === 128
+                    ? "0 4px 12px rgba(255, 140, 0, 0.3)"
+                    : "0 2px 4px rgba(255, 140, 0, 0.1)"
+                }
+                style={{
+                  backdropFilter: "blur(8px)",
+                  WebkitBackdropFilter: "blur(8px)",
+                }}
+              >
+                {/* <Text fontSize="lg" mb={1} color={cardTextColor}>⚙</Text> */}
+                <Text
+                  fontSize="xs"
+                  fontWeight={selectedMode === 128 ? "bold" : "normal"}
+                  color="black"
+                  noOfLines={1}
+                >
+                  自定义模式
+                </Text>
+              </Box>
+
+              {/* 普通灯效列表 */}
               {lightModes.map((mode, index) => (
                 <Box
                   key={mode.id}
@@ -1014,7 +1005,7 @@ function KBLightSetting() {
                   bg={
                     selectedMode === index ? selectedCardBgColor : cardBgColor
                   }
-                  onClick={() => handleLightMode(index)}
+                  onClick={() => handleLightMode(index, 'normal')}
                   transition="all 0.2s ease"
                   border="1px solid"
                   borderColor={
@@ -1040,9 +1031,6 @@ function KBLightSetting() {
                     WebkitBackdropFilter: "blur(8px)",
                   }}
                 >
-                  <Text fontSize="lg" mb={1} color={cardTextColor}>
-                    {mode.icon}
-                  </Text>
                   <Text
                     fontSize="xs"
                     fontWeight={selectedMode === index ? "bold" : "normal"}
@@ -1215,7 +1203,7 @@ function KBLightSetting() {
             </Box>
 
             {/* 灯光速度 - 只在支持速度的模式下显示 */}
-            {lightModes[selectedMode]?.supportSpeed && (
+            {selectedMode !== 128 && lightModes[currentLightMode]?.supportSpeed && (
               <Box>
                 <Flex justify="space-between" align="center" mb={3}>
                   <Text color={textColor} fontWeight="medium" fontSize="sm">
@@ -1242,7 +1230,7 @@ function KBLightSetting() {
                   value={speed}
                   onChange={handleSpeed}
                   min={0}
-                  max={4}
+                  max={5}
                   step={1}
                 >
                   <SliderTrack
@@ -1274,7 +1262,7 @@ function KBLightSetting() {
             </Heading>
 
             {/* 检查当前模式是否支持单色调色板 */}
-            {lightModes[selectedMode]?.supportSingleColor ? (
+            {lightModes[currentLightMode]?.supportSingleColor ? (
               <>
                 {/* 调色板内容 */}
                 <Box
@@ -1287,18 +1275,18 @@ function KBLightSetting() {
                   mb={4}
                   minH="200px"
                   position="relative"
-                  cursor={selectedPreset === 7 ? "not-allowed" : "crosshair"}
+                  cursor={selectedPreset === 8 ? "not-allowed" : "crosshair"}
                   border="2px solid rgba(255, 140, 0, 0.3)"
-                  opacity={selectedPreset === 7 ? 0.5 : 1}
+                  opacity={selectedPreset === 8 ? 0.5 : 1}
                   onMouseDown={
-                    selectedPreset === 7
+                    selectedPreset === 8
                       ? undefined
                       : handleColorPaletteMouseDown
                   }
                   onMouseMove={
-                    selectedPreset === 7 ? undefined : handleMouseMove
+                    selectedPreset === 8 ? undefined : handleMouseMove
                   }
-                  onMouseUp={selectedPreset === 7 ? undefined : handleMouseUp}
+                  onMouseUp={selectedPreset === 8 ? undefined : handleMouseUp}
                   _before={{
                     content: '""',
                     position: "absolute",
@@ -1347,16 +1335,14 @@ function KBLightSetting() {
                   borderRadius="full"
                   background="linear-gradient(to right, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000)"
                   position="relative"
-                  cursor={selectedPreset === 7 ? "not-allowed" : "pointer"}
+                  cursor={selectedPreset === 8 ? "not-allowed" : "pointer"}
                   mb={4}
-                  opacity={selectedPreset === 7 ? 0.5 : 1}
+                  opacity={selectedPreset === 8 ? 0.5 : 1}
                   onMouseDown={
-                    selectedPreset === 7 ? undefined : handleHueSliderMouseDown
+                    selectedPreset === 8 ? undefined : handleHueSliderMouseDown
                   }
-                  onMouseMove={
-                    selectedPreset === 7 ? undefined : handleMouseMove
-                  }
-                  onMouseUp={selectedPreset === 7 ? undefined : handleMouseUp}
+                  onMouseMove={selectedPreset === 8 ? undefined : handleMouseMove}
+                  onMouseUp={selectedPreset === 8 ? undefined : handleMouseUp}
                 >
                   {/* 滑块 */}
                   <Box
@@ -1374,13 +1360,13 @@ function KBLightSetting() {
                   />
                 </Box>
 
-                                 {/* 预设颜色选择 - 自定义模式时隐藏 */}
-                 {selectedMode !== 13 && (
+                 {/* 预设颜色选择 - 自定义模式时隐藏 */}
+                 {selectedMode !== 127 && (
                    <Box mb={4}>
                      <Text fontSize="xs" color={textColor} mb={2}>
                        {t("1019")}
                      </Text>
-                     <Grid templateColumns="repeat(8, 1fr)" gap={1}>
+                  <Grid templateColumns="repeat(9, 1fr)" gap={1}>
                        {presetColors.map((preset, index) => (
                          <Box
                            key={index}
@@ -1435,7 +1421,7 @@ function KBLightSetting() {
                          h="28px"
                          border="2px solid"
                          borderColor={
-                           selectedPreset === 7
+                        selectedPreset === 8
                              ? "rgb(255, 140, 0)"
                              : "rgba(255, 255, 255, 0.3)"
                          }
@@ -1446,13 +1432,13 @@ function KBLightSetting() {
                            transform: "scale(1.05)",
                          }}
                          boxShadow={
-                           selectedPreset === 7
+                        selectedPreset === 8
                              ? "0 0 0 1px rgb(255, 140, 0)"
                              : "0 1px 3px rgba(0,0,0,0.1)"
                          }
                          position="relative"
                        >
-                         {selectedPreset === 7 && (
+                      {selectedPreset === 8 && (
                            <Box
                              position="absolute"
                              top="50%"
@@ -1487,8 +1473,8 @@ function KBLightSetting() {
                         color={textColor}
                         textAlign="center"
                         borderRadius="md"
-                        isDisabled={selectedPreset === 7}
-                        opacity={selectedPreset === 7 ? 0.5 : 1}
+                        isDisabled={selectedPreset === 8}
+                        opacity={selectedPreset === 8 ? 0.5 : 1}
                         _hover={{
                           bg: "rgba(255, 255, 255, 0.7)",
                           borderColor: "rgba(255, 140, 0, 0.5)",
@@ -1508,8 +1494,8 @@ function KBLightSetting() {
                         color={textColor}
                         textAlign="center"
                         borderRadius="md"
-                        isDisabled={selectedPreset === 7}
-                        opacity={selectedPreset === 7 ? 0.5 : 1}
+                        isDisabled={selectedPreset === 8}
+                        opacity={selectedPreset === 8 ? 0.5 : 1}
                         _hover={{
                           bg: "rgba(255, 255, 255, 0.7)",
                           borderColor: "rgba(255, 140, 0, 0.5)",
@@ -1529,8 +1515,8 @@ function KBLightSetting() {
                         color={textColor}
                         textAlign="center"
                         borderRadius="md"
-                        isDisabled={selectedPreset === 7}
-                        opacity={selectedPreset === 7 ? 0.5 : 1}
+                        isDisabled={selectedPreset === 8}
+                        opacity={selectedPreset === 8 ? 0.5 : 1}
                         _hover={{
                           bg: "rgba(255, 255, 255, 0.7)",
                           borderColor: "rgba(255, 140, 0, 0.5)",
@@ -1556,8 +1542,8 @@ function KBLightSetting() {
                       color={textColor}
                       textAlign="center"
                       borderRadius="md"
-                      isDisabled={selectedPreset === 7}
-                      opacity={selectedPreset === 7 ? 0.5 : 1}
+                      isDisabled={selectedPreset === 8}
+                      opacity={selectedPreset === 8 ? 0.5 : 1}
                       _hover={{
                         bg: "rgba(255, 255, 255, 0.7)",
                         borderColor: "rgba(255, 140, 0, 0.5)",

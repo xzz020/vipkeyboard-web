@@ -3,6 +3,8 @@
 import { KeyInfo } from "@/src/types/types";
 import { Input } from "@chakra-ui/react";
 import { useEffect, useRef, useState, forwardRef, useImperativeHandle } from "react";
+import { eventCode2Keycode } from "@/src/libs/keycode";
+import { t } from "i18next";
 
 // 导出接口，使组件可被重置
 export interface KeyInputRef {
@@ -55,47 +57,77 @@ const KeyInput = forwardRef<KeyInputRef, {onChange: (key: KeyInfo) => void}>(
         'Backspace': 'BKSP'
     };
 
-    const keyDown = (event: any) => {
+    const isModifierCode = (code: string) => {
+        return [
+            'ControlLeft','ControlRight',
+            'ShiftLeft','ShiftRight',
+            'AltLeft','AltRight',
+            'MetaLeft','MetaRight','OSLeft','OSRight'
+        ].includes(code);
+    };
+     const keyDown = (event: KeyboardEvent) => {
+    //const keyDown = (event: any) => {
         event.preventDefault(); // 阻止默认行为
+
+        // 忽略仅修饰键
+        if (isModifierCode(event.code)) {
+            return;
+        }
+
+        // 计算显示名称
+        let keyName = '';
+        if (event.code === 'Space' || event.key === ' ') {
+            keyName = 'SPACE';
+        } else if (specialKeyMap[event.code]) {
+            keyName = specialKeyMap[event.code];
+        } else if (specialKeyMap[event.key]) {
+            keyName = specialKeyMap[event.key];
+        } else if (/^Key[A-Z]$/.test(event.code)) {
+            keyName = event.code.replace('Key', '');
+        } else if (/^Digit[0-9]$/.test(event.code)) {
+            keyName = event.code.replace('Digit', '');
+        } else {
+            keyName = String(event.key || '').toUpperCase();
+        }
+
+        const kc = eventCode2Keycode(event.code);
+        if (!kc) {
+            // 未能解析，忽略
+            return;
+        }
         
-        // 获取正确的按键名称
-        // let keyName = '';
-        // if (event.code === 'Space') {
-        //     keyName = 'SPACE'; // 确保空格键显示为"SPACE"
-        // } else if (event.code in specialKeyMap) {
-        //     keyName = specialKeyMap[event.code];
-        // } else if (event.key in specialKeyMap) {
-        //     keyName = specialKeyMap[event.key];
-        // } else {
-        //     keyName = event.key.toUpperCase();
-        // }
-        
-        // const newKey = {
-        //     index: key.index,
-        //     keyValue: key.keyValue,
-        //     keyName: keyName,
-        //     type: 0x2,
-        //     code1: 0,
-        //     code2: eventCode2Keycode(event.code),
-        //     code3: 0,
-        //     lang: ""
-        // }
-        // setKey(newKey);
-        // onChange(newKey);
+        const newKey: KeyInfo = {
+            index: (key as any).index ?? 0,
+            layer: (key as any).layer ?? 0,
+            keyValue: (key as any).keyValue ?? 0,
+            keyName: keyName,
+            lang: (key as any).lang ?? '',
+            type: 0x10, // 按键类型与快捷键一致
+            code1: 0,
+            code2: kc,
+            code3: 0,
+            fnName1: (key as any).fnName1 ?? '',
+            fnType: (key as any).fnType ?? 0,
+            fnCode1: (key as any).fnCode1 ?? 0,
+            fnCode2: (key as any).fnCode2 ?? 0,
+            fnCode3: (key as any).fnCode3 ?? 0,
+        };
+        setKey(newKey);
+        onChange(newKey);
     }
     
     useEffect(() => {
         const currentRef = inputRef.current;
         if (currentRef) {
-            currentRef.addEventListener('keydown', keyDown);
-            
+            // 使用 addEventListener 捕获所有键，包括系统按键
+            currentRef.addEventListener('keydown', keyDown as any);
             // 确保获得焦点
             currentRef.focus();
         }
         
         return () => {
             if (currentRef) {
-                currentRef.removeEventListener('keydown', keyDown);
+                currentRef.removeEventListener('keydown', keyDown as any);
             }
         }
     }, []);
@@ -112,6 +144,7 @@ const KeyInput = forwardRef<KeyInputRef, {onChange: (key: KeyInfo) => void}>(
             borderWidth="2px"
             _hover={{ borderColor: "#FF9600" }}
             _focus={{ borderColor: "#FF9600", boxShadow: "0 0 0 1px #FF9600" }}
+            onClick={() => inputRef.current?.focus()}
         />
     );
 });

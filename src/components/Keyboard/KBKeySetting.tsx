@@ -15,6 +15,7 @@ import KBKeyboardView from "./KBKeyboardView";
 import { MainContext } from "@/src/providers/MainProvider";
 import MacroKeySetting from "./MacroKeySetting";
 import _ from "lodash";
+import KeyInput, { KeyInputRef } from "@/src/components/base/KeyInput";
 
 // 定义按键类型接口
 interface KeycodeType {
@@ -61,6 +62,14 @@ function KBKeySetting() {
   const [isLoading, setIsLoading] = useState(true);
   // 添加一个标记，用于跟踪数据是否已加载
   const dataLoadedRef = useRef(false);
+
+  // 组合键 UI 状态
+  const [modCtrl, setModCtrl] = useState(false);
+  const [modShift, setModShift] = useState(false);
+  const [modAlt, setModAlt] = useState(false);
+  const [modWin, setModWin] = useState(false);
+  const [comboMainKey, setComboMainKey] = useState<KeyInfo | null>(null);
+  const keyInputRef = useRef<KeyInputRef>(null);
 
   // 计算样式 - 与键盘风格保持一致
   const bgColor = useColorModeValue('rgba(255, 255, 255, 0.3)', 'rgba(30, 30, 35, 0.5)');
@@ -121,6 +130,15 @@ function KBKeySetting() {
   // 当类别切换时，清除选中的按键
   useEffect(() => {
     setSelectedKey(null);
+    // 切换到组合键时重置状态
+    if (selectedCategory === '97') {
+      setModCtrl(false);
+      setModShift(false);
+      setModAlt(false);
+      setModWin(false);
+      setComboMainKey(null);
+      keyInputRef.current?.reset?.();
+    }
   }, [selectedCategory]);
 
   // 根据窗口大小调整高度
@@ -237,8 +255,8 @@ function KBKeySetting() {
 
       // 显示成功提示
       toast({
-        title: "按键设置成功",
-        description: `已将按键设置为 ${keyInfo.name}`,
+        //title: t("1051"),
+        description: t("1053"),
         status: "success",
         duration: 2000,
         isClosable: true,
@@ -310,7 +328,7 @@ function KBKeySetting() {
   const handleMacroSave = async (macroIndex: number, macroType: number, loopCount?: number) => {
     if (selectedKeyIndex === -1) {
       toast({
-        title: "请先选择要设置的按键",
+        title: t("1063"),
         status: "warning",
         duration: 2000,
         isClosable: true,
@@ -385,6 +403,70 @@ function KBKeySetting() {
         duration: 3000,
         isClosable: true,
       });
+    }
+  };
+
+  // 处理组合键保存
+  const handleComboSave = async () => {
+    if (selectedKeyIndex === -1) {
+      toast({ title: t("1063"), status: "warning", duration: 2000, isClosable: true });
+      return;
+    }
+    if (!comboMainKey || !comboMainKey.code2) {
+      toast({ title: t("1064"), status: "warning", duration: 2000, isClosable: true });
+      return;
+    }
+
+    const mask = (modCtrl ? 1 : 0) | (modShift ? 2 : 0) | (modAlt ? 4 : 0) | (modWin ? 8 : 0);
+    if (mask === 0) {
+      toast({ title: t("1065"), status: "warning", duration: 2000, isClosable: true });
+      return;
+    }
+
+    try {
+      const newKeyInfos = _.cloneDeep(keyInfos);
+      if (selectedKeyIndex >= newKeyInfos.length) {
+        toast({ title: "按键索引超出范围", status: "error", duration: 2000, isClosable: true });
+        return;
+      }
+
+      const nameParts: string[] = [];
+      if (modCtrl) nameParts.push('Ctrl');
+      if (modShift) nameParts.push('Shift');
+      if (modAlt) nameParts.push('Alt');
+      if (modWin) nameParts.push('Win');
+      const displayMain = comboMainKey.keyName || 'Key';
+      const comboName = `${nameParts.join('+')}+${displayMain}`;
+
+      if (fnLayer === 1) {
+        newKeyInfos[selectedKeyIndex].fnName1 = comboName;
+        newKeyInfos[selectedKeyIndex].fnType = 0x10;
+        newKeyInfos[selectedKeyIndex].fnCode1 = mask;
+        newKeyInfos[selectedKeyIndex].fnCode2 = comboMainKey.code2;
+        newKeyInfos[selectedKeyIndex].fnCode3 = 0;
+      } else {
+        newKeyInfos[selectedKeyIndex].keyName = comboName;
+        newKeyInfos[selectedKeyIndex].type = 0x10;
+        newKeyInfos[selectedKeyIndex].code1 = mask;
+        newKeyInfos[selectedKeyIndex].code2 = comboMainKey.code2;
+        newKeyInfos[selectedKeyIndex].code3 = 0;
+      }
+
+      updateKeyboardKeys(newKeyInfos);
+      setKeyInfos(newKeyInfos);
+
+      // 同步到设备
+      if (checkDeviceConnection()) {
+        await connectedKeyboard!.setAllKeyInfo(newKeyInfos);
+      }
+
+      toast({ title: t("1053"),  status: "info", duration: 1500, isClosable: true });
+
+      // 重置输入区
+      setModCtrl(false); setModShift(false); setModAlt(false); setModWin(false); setComboMainKey(null); keyInputRef.current?.reset?.();
+    } catch (e) {
+      console.error(e);
+      toast({ title: "设置组合键失败", status: "error", duration: 2000, isClosable: true });
     }
   };
 
@@ -497,6 +579,20 @@ function KBKeySetting() {
               fnLayer={fnLayer}
               onSave={handleMacroSave}
             />
+          ) : selectedCategory === '97' ? (
+            // 组合键设置界面
+            <Flex direction="column" align="center" gap={4} mt={2}>
+              {/* <Text fontSize="md" color={subTextColor} w="100%">组合键</Text> */}
+              <Flex gap={5}>
+                <Button variant={modCtrl ? 'solid' : 'outline'} colorScheme="orange" onClick={() => setModCtrl(v=>!v)}>Ctrl</Button>
+                <Button variant={modShift ? 'solid' : 'outline'} colorScheme="orange" onClick={() => setModShift(v=>!v)}>Shift</Button>
+                <Button variant={modAlt ? 'solid' : 'outline'} colorScheme="orange" onClick={() => setModAlt(v=>!v)}>Alt</Button>
+                <Button variant={modWin ? 'solid' : 'outline'} colorScheme="orange" onClick={() => setModWin(v=>!v)}>Win</Button>
+              </Flex>
+              <Text fontSize="lg" color={subTextColor}>+</Text>
+              <KeyInput ref={keyInputRef} onChange={(k)=> setComboMainKey(k)} />
+              <Button colorScheme="orange" onClick={handleComboSave} isDisabled={!comboMainKey} w={"25rem"}>save</Button>
+            </Flex>
           ) : (
             // 其他按键设置界面
             <Box 
