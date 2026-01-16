@@ -336,6 +336,11 @@ export function MainProvider({ children }: { children: ReactNode }) {
       // 加载键盘数据
       await loadKeyboardData(newDevice);
     }
+
+    // 连接成功后同步一次本地时间到设备（0x53）
+    await newDevice.syncDeviceTime();
+    console.log("syncDeviceTime success");
+
     newDevice.onListeners.push({
       name: "battery",
       fb: (value: any) => {

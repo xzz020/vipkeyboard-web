@@ -10,6 +10,29 @@ import { KeyboardAPI, shiftFrom16Bit, shiftTo16Bit } from "./KeyboardAPI";
 import { WebHid } from "./WebHid";
 import _ from "lodash"
 
+// 十进制转 BCD（0~99）
+const toBCD = (n: number) => ((Math.floor(n / 10) << 4) | (n % 10));
+
+// 生成 0x53 同步时间 payload：Data[0]=长度(6) + Data[1..6]=YY MM DD HH mm ss（BCD）
+const buildSyncTimePayload = (now: Date = new Date()): number[] => {
+  const yy = now.getFullYear() % 100; // 年后两位，例如 2026 -> 26
+  const MM = now.getMonth() + 1;      // 月 (0~11) -> (1~12)
+  const dd = now.getDate();           // 日
+  const hh = now.getHours();          // 时
+  const mm = now.getMinutes();        // 分
+  const ss = now.getSeconds();        // 秒
+
+  // Data[0] 表示后续字段长度：年月日时分秒共 6 字节
+  return [
+    toBCD(yy),
+    toBCD(MM),
+    toBCD(dd),
+    toBCD(hh),
+    toBCD(mm),
+    toBCD(ss),
+  ];
+};
+
 // 连接设备的HID接口
 export const connectDeviceHID = async (
   filters: FilterDevice[] = [],
@@ -150,6 +173,29 @@ export class DeviceComm {
     buffer[0] = 0x00;
     buffer[1] = 0x55;
     buffer[2] = 0x02;
+    await this.setData(buffer);
+  }
+
+  // 下发系统时间（0x53）：使用浏览器本地时间
+  async syncDeviceTime() {
+    const payload = buildSyncTimePayload(new Date()); // [len(6), YY, MM, DD, HH, mm, ss]
+    console.log("syncDeviceTime payload", payload);
+    const buffer: number[] = new Array(65).fill(0);
+    buffer[0] = 0x00;  // 标志位
+    buffer[1] = 0x55;  // 固定值
+    buffer[2] = 0x53;  // 命令：同步时间
+    buffer[3] = 0x02;  // 键盘/鼠标（沿用现有命令格式）
+    buffer[4] = 0x00;  // 校验和（当前项目大多数命令为 0）
+    buffer[5] = payload.length+1; // 数据长度：7 字节（包含 Data[0]）
+    buffer[6] = 0x00;  // 地址 - L
+    buffer[7] = 0x00;  // 地址 - H
+    buffer[8] = 0x00;  // 固定值
+
+    buffer[9] = payload.length;
+    for (let i = 0; i < payload.length; i++) {
+      buffer[10 + i] = payload[i];
+    }
+    console.log("syncDeviceTime buffer", buffer);
     await this.setData(buffer);
   }
 
