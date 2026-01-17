@@ -10,10 +10,7 @@ import { KeyboardAPI, shiftFrom16Bit, shiftTo16Bit } from "./KeyboardAPI";
 import { WebHid } from "./WebHid";
 import _ from "lodash"
 
-// 十进制转 BCD（0~99）
-const toBCD = (n: number) => ((Math.floor(n / 10) << 4) | (n % 10));
-
-// 生成 0x53 同步时间 payload：Data[0]=长度(6) + Data[1..6]=YY MM DD HH mm ss（BCD）
+// 生成 0x53 同步时间 payload：Data[1..6]=YY MM DD HH mm ss（直接使用十进制值）
 const buildSyncTimePayload = (now: Date = new Date()): number[] => {
   const yy = now.getFullYear() % 100; // 年后两位，例如 2026 -> 26
   const MM = now.getMonth() + 1;      // 月 (0~11) -> (1~12)
@@ -22,14 +19,14 @@ const buildSyncTimePayload = (now: Date = new Date()): number[] => {
   const mm = now.getMinutes();        // 分
   const ss = now.getSeconds();        // 秒
 
-  // Data[0] 表示后续字段长度：年月日时分秒共 6 字节
+  // 直接使用十进制值，不进行BCD转换
   return [
-    toBCD(yy),
-    toBCD(MM),
-    toBCD(dd),
-    toBCD(hh),
-    toBCD(mm),
-    toBCD(ss),
+    yy,
+    MM,
+    dd,
+    hh,
+    mm,
+    ss,
   ];
 };
 
