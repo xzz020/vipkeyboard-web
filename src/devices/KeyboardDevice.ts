@@ -5,6 +5,7 @@ import {
   LightInfo,
   MacroProfile,
   KeyColor,
+  KBFuncInfo,
 } from "../types/types";
 import { KeyboardAPI, shiftFrom16Bit, shiftTo16Bit } from "./KeyboardAPI";
 import { WebHid } from "./WebHid";
@@ -83,6 +84,9 @@ export class DeviceComm {
   // 添加写入状态标记
   private isWriting: boolean = false;
   private writeTimeout: NodeJS.Timeout | null = null;
+
+  // 缓存键盘功能信息，避免 setSleepTimer / setHibernateTimer 每次先读（0x11）
+  private kbFuncCache: KBFuncInfo | null = null;
 
   constructor(api: KeyboardAPI) {
     this.api = api;
@@ -508,6 +512,94 @@ export class DeviceComm {
     const data = await this.setData(buffer);
   }
 
+  // 获取键盘功能信息
+  async getKeyboardFuncInfo() {
+    await this.delay(16);
+    const buffer: number[] = new Array(65).fill(0);
+    buffer[0] = 0x00; // 标志位
+    buffer[1] = 0x55; // 固定值
+    buffer[2] = 0x11; // 命令
+    buffer[3] = 0x02; // 键盘/鼠标
+    buffer[4] = 0x00; // 检验和
+    buffer[5] = 0x0d; // 数据长度（buffer[9]～buffer[21] 共 13 字节）
+    buffer[6] = 0x00; // 地址 - L
+    buffer[7] = 0x00; // 地址 - H
+    buffer[8] = 0x00; // 固定值
+    const data = await this.setData(buffer);
+    const kbFuncInfo: KBFuncInfo = {
+      profile: data[8],
+      fnLayer: data[9],
+      reportRate: data[10],
+      macMode: data[11],
+      keyRespond: data[12],
+      lockWin: data[13],
+      lockAltF4: data[14],
+      lockAltTab: data[15],
+      sleepTimer: data[16],
+      hibernateTimer: typeof data[18] === "number" ? data[18] : 0,
+    };
+    this.kbFuncCache = kbFuncInfo;
+    return kbFuncInfo;
+  }
+
+  // 设置键盘功能
+  async setKeyboardFunc(kbFuncInfo: KBFuncInfo) {
+    const buffer: number[] = new Array(65).fill(0);
+    buffer[0] = 0x00; // 标志位
+    buffer[1] = 0x55; // 固定值
+    buffer[2] = 0x12; // 命令
+    buffer[3] = 0x02; // 键盘/鼠标
+    buffer[4] = 0x00; // 检验和
+    buffer[5] = 0x0d; // 数据长度（buffer[9]～buffer[21] 共 13 字节）
+    buffer[6] = 0x00; // 地址 - L
+    buffer[7] = 0x00; // 地址 - H
+    buffer[8] = 0x00; // 固定值
+
+    buffer[9] = kbFuncInfo.profile;
+    buffer[10] = kbFuncInfo.fnLayer;
+    buffer[11] = kbFuncInfo.reportRate;
+    buffer[12] = kbFuncInfo.macMode;
+    buffer[13] = kbFuncInfo.keyRespond;
+    buffer[14] = kbFuncInfo.lockWin;
+    buffer[15] = kbFuncInfo.lockAltF4;
+    buffer[16] = kbFuncInfo.lockAltTab;
+    buffer[17] = kbFuncInfo.sleepTimer;
+    buffer[18] = 0;
+    buffer[19] = kbFuncInfo.hibernateTimer;
+    await this.setData(buffer);
+    // 更新缓存，后续 setSleepTimer / setHibernateTimer 可直接复用
+    this.kbFuncCache = { ...kbFuncInfo };
+  }
+  
+
+  // 仅设置休眠时间
+  async setSleepTimer(sleepTimer: number) {
+    // 优先使用缓存，避免额外发 0x11
+    const kbFuncInfo =
+      this.kbFuncCache && typeof this.kbFuncCache.sleepTimer === "number"
+        ? { ...this.kbFuncCache, sleepTimer }
+        : await this.getKeyboardFuncInfo();
+
+    kbFuncInfo.sleepTimer = sleepTimer;
+    // 待机时间为0时，休眠时间也应为0
+    if (sleepTimer === 0) {
+      kbFuncInfo.hibernateTimer = 0;
+    }
+    await this.setKeyboardFunc(kbFuncInfo);
+  }
+
+  async setHibernateTimer(hibernateTimer: number) {
+    const kbFuncInfo =
+      this.kbFuncCache && typeof this.kbFuncCache.hibernateTimer === "number"
+        ? { ...this.kbFuncCache, hibernateTimer }
+        : await this.getKeyboardFuncInfo();
+
+    kbFuncInfo.hibernateTimer = hibernateTimer;
+    // 休眠时间为0时，待机时间可设置其他数值
+    // 无需特殊处理
+    await this.setKeyboardFunc(kbFuncInfo);
+  }
+
   // 获取设备版本信息
   async getDeviceVersion() {
     await this.delay(33);
@@ -564,25 +656,26 @@ export class DeviceComm {
     buffer[10] = 0x00;
 
     let data = await this.api.sendDeviceData(buffer);
-     if (buffer[1] !== 0x30) {
-      await new Promise(resolve => setTimeout(resolve, 100));
+    if (buffer[1] !== 0x30) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
       data = await this.api.sendDeviceData(buffer);
       if (data[1] !== 0x30) {
-        await new Promise(resolve => setTimeout(resolve, 100));
+        await new Promise((resolve) => setTimeout(resolve, 100));
         data = await this.api.sendDeviceData(buffer);
       }
     }
     if (data[1] === 0x30) {
-      return { battery_value: data[8], charge_flag: data[9] }
+      return { battery_value: data[8], charge_flag: data[9] };
     }
-    return { battery_value: 100, charge_flag: 0 }
+    return { battery_value: 100, charge_flag: 0 };
   }
 
   // 获取设备默认矩阵信息
   async getDefaultMatrix(layer: number) {
 
     const bufferSize = 56;
-    const keySize = 512;
+    // 与 setAllKeyInfo 下发总长度一致（16×56），否则 index≥64 的键位读不到
+    const keySize = 896;
     let keyData: number[] = [];
     for (let offset = 0; offset < keySize; offset += bufferSize) {
       const size = Math.min(keySize - offset, bufferSize);
@@ -655,7 +748,8 @@ export class DeviceComm {
   // 获取用户按键矩阵信息
   async getUserMatrix(layer: number) {
     const bufferSize = 56;
-    const keySize = 512;
+    // 与 setAllKeyInfo 下发总长度一致（16×56），否则 index≥64 的键位读不到
+    const keySize = 896;
     let keyData: number[] = [];
     for (let offset = 0; offset < keySize; offset += bufferSize) {
       const size = Math.min(keySize - offset, bufferSize);
@@ -677,6 +771,7 @@ export class DeviceComm {
       const data = await this.setData(buffer);
       keyData = keyData.concat(data.slice(8));
     }
+    return keyData;
   }
 
   // 恢复键盘出厂设置

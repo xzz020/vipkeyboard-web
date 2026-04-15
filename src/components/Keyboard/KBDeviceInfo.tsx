@@ -381,9 +381,9 @@ function KBDeviceInfo() {
               <Text color={textColor} fontSize="md">
                 {t("752")}
               </Text>
-              <Text color="rgb(156, 163, 175)" fontSize="sm">
+              {/* <Text color="rgb(156, 163, 175)" fontSize="sm">
                 {t("753")}
-              </Text>
+              </Text> */}
             </VStack>
           </InfoCard>
         </MotionBox>

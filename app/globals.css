@@ -781,11 +781,15 @@ html.chakra-ui-light body,
 }
 
 .macro-action-list {
-  li {
+  .macro-action-header,
+  .macro-action-row {
     @apply grid grid-cols-[30%_30%_25%_15%] items-center justify-items-center;
-    &:not(:first-child) {
-      @apply bg-gray-100 py-1 hover:bg-gray-200 hover:cursor-pointer;
-    }
+  }
+  .macro-action-header {
+    @apply shrink-0 py-1 text-center font-medium;
+  }
+  .macro-action-row {
+    @apply bg-gray-100 py-1 hover:bg-gray-200 hover:cursor-pointer;
     &[data-selected="true"] {
       @apply bg-blue-500 text-white;
     }

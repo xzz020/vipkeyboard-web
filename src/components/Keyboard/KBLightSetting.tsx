@@ -21,6 +21,10 @@ import {
   Input,
   Select,
   Checkbox,
+  Modal,
+  ModalOverlay,
+  ModalContent,
+  Spinner,
 } from "@chakra-ui/react";
 import KBKeyboardView from "./KBKeyboardView";
 import { MainContext } from "@/src/providers/MainProvider";
@@ -36,6 +40,7 @@ type LightModeType = {
   isStatic?: boolean;
   supportSpeed?: boolean;
   supportBrightness?: boolean;
+  supportDirection?: boolean; // 是否支持方向
   supportSingleColor?: boolean; // 是否支持单色调色板
   category: "dynamic" | "static";
   colorCount?: number;
@@ -59,124 +64,124 @@ function KBLightSetting() {
  
   const lightModes: LightModeType[] = [
     {
-      id: "mode_0",lang: "300",mode: 0x00,name: t("1101"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+      id: "mode_0",lang: "300",mode: 0x00,name: t("1101"),icon: "●",supportSpeed: true,supportBrightness: true,supportDirection: true,supportSingleColor: true,category: "static",description: "彩虹滚动",
     },
     {
-      id: "mode_1",lang: "301",mode: 0x01,name: t("1102"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+      id: "mode_1",lang: "301",mode: 0x01,name: t("1102"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: false,category: "dynamic",description: "光谱仪",
     },
     {
-      id: "mode_2",lang: "302",mode: 0x02,name: t("1103"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+      id: "mode_2",lang: "302",mode: 0x02,name: t("1103"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "dynamic",description: "斜向彩虹",
     },
     {
-      id: "mode_3",lang: "303",mode: 0x03,name: t("1104"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+      id: "mode_3",lang: "303",mode: 0x03,name: t("1104"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "潮汐",
     },
     {
-      id: "mode_4",lang: "304",mode: 0x04,name: t("1105"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+      id: "mode_4",lang: "304",mode: 0x04,name: t("1105"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波光",
     },
     {
-      id: "mode_5",lang: "305",mode: 0x05,name: t("1106"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+      id: "mode_5",lang: "305",mode: 0x05,name: t("1106"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: false,category: "static",description: "光谱循环",
     },
     {
-      id: "mode_6",lang: "306",mode: 0x06,name: t("1107"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+      id: "mode_6",lang: "306",mode: 0x06,name: t("1107"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "喷泉",
     },
     {
-      id: "mode_7",lang: "307",mode: 0x07,name: t("1108"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+      id: "mode_7",lang: "307",mode: 0x07,name: t("1108"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "彩虹扩散",
     },
     {
-      id: "mode_8",lang: "308",mode: 0x08,name: t("1109"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+      id: "mode_8",lang: "308",mode: 0x08,name: t("1109"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "看海",
     },
     {
-      id: "mode_9",lang: "309",mode: 0x09,name: t("1110"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+      id: "mode_9",lang: "309",mode: 0x09,name: t("1110"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "单点触控",
     },
     {
-      id: "mode_10",lang: "310",mode: 0x0a,name: t("1111"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+      id: "mode_10",lang: "310",mode: 0x0a,name: t("1111"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description:"光谱呼吸",
     },
     {
-      id: "mode_11",lang: "311",mode: 0x0b,name: t("1112"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+      id: "mode_11",lang: "311",mode: 0x0b,name: t("1112"),icon: "●",supportSpeed: false,supportBrightness: true,supportSingleColor: true,category: "static",description: "光谱常亮",
     },
     {
-      id: "mode_12",lang: "312",mode: 0x0c,name: t("1113"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+      id: "mode_12",lang: "312",mode: 0x0c,name: t("1113"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "彩虹触控",
     },
     {
-      id: "mode_13",lang: "313",mode: 0x0d,name: t("1114"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+      id: "mode_13",lang: "313",mode: 0x0d,name: t("1114"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "涟漪触控",
     },
     {
-      id: "mode_14",lang: "314",mode: 0x0e,name: t("1115"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+      id: "mode_14",lang: "314",mode: 0x0e,name: t("1115"),icon: "●",supportSpeed: false,supportBrightness: true,supportSingleColor: true,category: "static",description: "钢琴键",
     },
     {
-      id: "mode_15",lang: "315",mode: 0x0f,name: t("1116"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+      id: "mode_15",lang: "315",mode: 0x0f,name: t("1116"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "烟花",
     },
     {
-      id: "mode_16",lang: "316",mode: 0x10,name: t("1117"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+      id: "mode_16",lang: "316",mode: 0x10,name: t("1117"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "流星",
     },
     {
-      id: "mode_17",lang: "317",mode: 0x11,name: t("1118"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+      id: "mode_17",lang: "317",mode: 0x11,name: t("1118"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "彩虹涟漪触控",
     },
     {
-      id: "mode_18",lang: "318",mode: 0x12,name: t("1119"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+      id: "mode_18",lang: "318",mode: 0x12,name: t("1119"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "梅花触控",
     },
     {
-      id: "mode_19",lang: "319",mode: 0x13,name: t("1120"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+      id: "mode_19",lang: "319",mode: 0x13,name: t("1120"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: false,category: "static",description: "百花",
     },
     {
-      id: "mode_20",lang: "320",mode: 0x14,name: t("1121"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+      id: "mode_20",lang: "320",mode: 0x14,name: t("1121"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "一字放射",
     },
     {
-      id: "mode_21",lang: "321",mode: 0x15,name: t("1122"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+      id: "mode_21",lang: "321",mode: 0x15,name: t("1122"),icon: "●",supportSpeed: true,supportBrightness: true,supportDirection: true,supportSingleColor: true,category: "static",description: "旋转风车",
     },
     {
-      id: "mode_22",lang: "322",mode: 0x16,name: t("1123"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+      id: "mode_22",lang: "322",mode: 0x16,name: t("1123"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "逐行跑马",
     },
     {
-      id: "mode_23",lang: "323",mode: 0x17,name: t("1124"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+      id: "mode_23",lang: "323",mode: 0x17,name: t("1124"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "星光",
     },
     {
-      id: "mode_24",lang: "324",mode: 0x18,name: t("1125"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+      id: "mode_24",lang: "324",mode: 0x18,name: t("1125"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "瀑布",
     },
     {
-      id: "mode_25",lang: "325",mode: 0x19,name: t("1126"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+      id: "mode_25",lang: "325",mode: 0x19,name: t("1126"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "光谱彩带",
     },
     {
-      id: "mode_26",lang: "326",mode: 0x1a,name: t("1127"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+      id: "mode_26",lang: "326",mode: 0x1a,name: t("1127"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "落雨",
     },
     {
-      id: "mode_27",lang: "327",mode: 0x1b,name: t("1128"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+      id: "mode_27",lang: "327",mode: 0x1b,name: t("1128"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: false,category: "static",description: "心跳律动",
     },
     {
-      id: "mode_28",lang: "328",mode: 0x1c,name: t("1129"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+      id: "mode_28",lang: "328",mode: 0x1c,name: t("1129"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: false,category: "static",description: "极光",
     },
     {
-      id: "mode_29",lang: "329",mode: 0x1d,name: t("1130"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+      id: "mode_29",lang: "329",mode: 0x1d,name: t("1130"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: false,category: "static",description: "像素排序",
     },
     {
-      id: "mode_30",lang: "330",mode: 0x1e,name: t("1131"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+      id: "mode_30",lang: "330",mode: 0x1e,name: t("1131"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: false,category: "static",description: "浪花",
     },
     {
-      id: "mode_31",lang: "331",mode: 0x1f,name: t("1132"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+      id: "mode_31",lang: "331",mode: 0x1f,name: t("1132"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "螺旋彩虹",
     },
     {
-      id: "mode_32",lang: "332",mode: 0x20,name: t("1133"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+      id: "mode_32",lang: "332",mode: 0x20,name: t("1133"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "环形跑马",
     },
     {
-      id: "mode_33",lang: "333",mode: 0x21,name: t("1134"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+      id: "mode_33",lang: "333",mode: 0x21,name: t("1134"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: false,category: "static",description: "魔方旋转",
     },
     {
-      id: "mode_34",lang: "334",mode: 0x22,name: t("1135"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+      id: "mode_34",lang: "334",mode: 0x22,name: t("1135"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "迎宾扩散",
     },
     {
-      id: "mode_35",lang: "335",mode: 0x23,name: t("1136"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+      id: "mode_35",lang: "335",mode: 0x23,name: t("1136"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: false,category: "static",description: "彩虹聚拢",
     },
     {
-      id: "mode_36",lang: "336",mode: 0x24,name: t("1137"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+      id: "mode_36",lang: "336",mode: 0x24,name: t("1137"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: false,category: "static",description: "蜂巢",
     },
     {
-      id: "mode_37",lang: "337",mode: 0x25,name: t("1138"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+      id: "mode_37",lang: "337",mode: 0x25,name: t("1138"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: false,category: "static",description: "闪电",
     },
     {
-      id: "mode_38",lang: "338",mode: 0x26,name: t("1139"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+      id: "mode_38",lang: "338",mode: 0x26,name: t("1139"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "方块汇聚",
     },
     {
-      id: "mode_39",lang: "339",mode: 0x27,name: t("1140"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
+      id: "mode_39",lang: "339",mode: 0x27,name: t("1140"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: false,category: "static",description: "音波",
     },
     // {
     //   id: "mode_40",lang: "340",mode: 0xa9,name: t("1141"),icon: "●",supportSpeed: true,supportBrightness: true,supportSingleColor: true,category: "static",description: "波浪",
@@ -479,11 +484,13 @@ function KBLightSetting() {
   };
 
   // 处理亮度调节
-  const handleBrightness = (value: number) => {
+  const handleBrightness = async (value: number) => {
     setBrightness(value);
 
     if (connectedKeyboard) {
       try {
+        setIsSettingLight(true);
+
         // 创建更新的灯光信息
         const updatedLightInfo = lightInfo.map((item: any, index: number) =>
           index === currentLightMode
@@ -498,22 +505,26 @@ function KBLightSetting() {
 
         // 发送到设备
         if (updatedLightInfo[currentLightMode]) {
-          connectedKeyboard.setLightInfo(updatedLightInfo[currentLightMode]);
+          await connectedKeyboard.setLightInfo(updatedLightInfo[currentLightMode]);
         }
 
         console.log("设置亮度:", value);
+        setIsSettingLight(false);
       } catch (error) {
         console.error("设置亮度失败:", error);
+        setIsSettingLight(false);
       }
     }
   };
 
   // 处理速度调节
-  const handleSpeed = (value: number) => {
+  const handleSpeed = async (value: number) => {
     setSpeed(value);
 
     if (connectedKeyboard) {
       try {
+        setIsSettingLight(true);
+
         // 创建更新的灯光信息
         const updatedLightInfo = lightInfo.map((item: any, index: number) =>
           index === currentLightMode
@@ -528,22 +539,26 @@ function KBLightSetting() {
 
         // 发送到设备
         if (updatedLightInfo[currentLightMode]) {
-          connectedKeyboard.setLightInfo(updatedLightInfo[currentLightMode]);
+          await connectedKeyboard.setLightInfo(updatedLightInfo[currentLightMode]);
         }
 
         console.log("设置速度:", value);
+        setIsSettingLight(false);
       } catch (error) {
         console.error("设置速度失败:", error);
+        setIsSettingLight(false);
       }
     }
   };
 
   // 处理方向变化
-  const handleDirectionChange = (newDirection: string) => {
+  const handleDirectionChange = async (newDirection: string) => {
     setDirection(newDirection);
 
     if (connectedKeyboard) {
       try {
+        setIsSettingLight(true);
+
         // 创建更新的灯光信息
         const updatedLightInfo = lightInfo.map((item: any, index: number) =>
           index === currentLightMode
@@ -558,12 +573,14 @@ function KBLightSetting() {
 
         // 发送到设备
         if (updatedLightInfo[currentLightMode]) {
-          connectedKeyboard.setLightInfo(updatedLightInfo[currentLightMode]);
+          await connectedKeyboard.setLightInfo(updatedLightInfo[currentLightMode]);
         }
 
         console.log("设置方向:", newDirection);
+        setIsSettingLight(false);
       } catch (error) {
         console.error("设置方向失败:", error);
+        setIsSettingLight(false);
       }
     }
   };
@@ -599,7 +616,7 @@ function KBLightSetting() {
         );
         setLightInfo(updatedLightInfo);
 
-        // 发送到设备
+        // 发送到设备（不用 await，避免颜色选择时的并发问题）
         if (updatedLightInfo[currentLightMode]) {
           connectedKeyboard.setLightInfo(updatedLightInfo[currentLightMode]);
         }
@@ -927,9 +944,9 @@ function KBLightSetting() {
               {/* 已移除灯效形式切换，仅保留灯效列表与自定义入口 */}
             </Box>
             <Grid
-              templateColumns="repeat(5, 1fr)"
+              templateColumns="repeat(4, 1fr)"
               gap={2}
-              maxH="260px"
+              maxH="300px"
               overflowY="auto"
               css={{
                 "&::-webkit-scrollbar": {
@@ -990,7 +1007,7 @@ function KBLightSetting() {
                   color="black"
                   noOfLines={1}
                 >
-                  自定义模式
+                  {t("1141")}
                 </Text>
               </Box>
 
@@ -1051,7 +1068,7 @@ function KBLightSetting() {
             </Heading>
 
             {/* 灯光方向 */}
-            {false && (
+            {selectedMode !== 128 &&lightModes[currentLightMode]?.supportDirection && (
               <Box mb={6}>
                 <Text
                   fontSize="sm"
@@ -1261,8 +1278,8 @@ function KBLightSetting() {
               {t("1017")}
             </Heading>
 
-            {/* 检查当前模式是否支持单色调色板 */}
-            {lightModes[currentLightMode]?.supportSingleColor ? (
+            {/* 检查当前模式是否支持单色调色板（自定义模式下始终显示） */}
+            {(selectedMode === 128 || lightModes[currentLightMode]?.supportSingleColor) ? (
               <>
                 {/* 调色板内容 */}
                 <Box
@@ -1273,20 +1290,20 @@ function KBLightSetting() {
                   borderRadius="lg"
                   p={4}
                   mb={4}
-                  minH="200px"
+                  minH="150px"
                   position="relative"
-                  cursor={selectedPreset === 8 ? "not-allowed" : "crosshair"}
+                  cursor={selectedPreset === 8 && selectedMode !== 128 ? "not-allowed" : "crosshair"}
                   border="2px solid rgba(255, 140, 0, 0.3)"
-                  opacity={selectedPreset === 8 ? 0.5 : 1}
+                  opacity={selectedPreset === 8 && selectedMode !== 128 ? 0.5 : 1}
                   onMouseDown={
-                    selectedPreset === 8
+                    selectedPreset === 8 && selectedMode !== 128
                       ? undefined
                       : handleColorPaletteMouseDown
                   }
                   onMouseMove={
-                    selectedPreset === 8 ? undefined : handleMouseMove
+                    selectedPreset === 8 && selectedMode !== 128 ? undefined : handleMouseMove
                   }
-                  onMouseUp={selectedPreset === 8 ? undefined : handleMouseUp}
+                  onMouseUp={selectedPreset === 8 && selectedMode !== 128 ? undefined : handleMouseUp}
                   _before={{
                     content: '""',
                     position: "absolute",
@@ -1335,14 +1352,14 @@ function KBLightSetting() {
                   borderRadius="full"
                   background="linear-gradient(to right, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000)"
                   position="relative"
-                  cursor={selectedPreset === 8 ? "not-allowed" : "pointer"}
+                  cursor={selectedPreset === 8 && selectedMode !== 128 ? "not-allowed" : "pointer"}
                   mb={4}
-                  opacity={selectedPreset === 8 ? 0.5 : 1}
+                  opacity={selectedPreset === 8 && selectedMode !== 128 ? 0.5 : 1}
                   onMouseDown={
-                    selectedPreset === 8 ? undefined : handleHueSliderMouseDown
+                    selectedPreset === 8 && selectedMode !== 128 ? undefined : handleHueSliderMouseDown
                   }
-                  onMouseMove={selectedPreset === 8 ? undefined : handleMouseMove}
-                  onMouseUp={selectedPreset === 8 ? undefined : handleMouseUp}
+                  onMouseMove={selectedPreset === 8 && selectedMode !== 128 ? undefined : handleMouseMove}
+                  onMouseUp={selectedPreset === 8 && selectedMode !== 128 ? undefined : handleMouseUp}
                 >
                   {/* 滑块 */}
                   <Box
@@ -1473,8 +1490,8 @@ function KBLightSetting() {
                         color={textColor}
                         textAlign="center"
                         borderRadius="md"
-                        isDisabled={selectedPreset === 8}
-                        opacity={selectedPreset === 8 ? 0.5 : 1}
+                        isDisabled={selectedPreset === 8 && selectedMode !== 128}
+                        opacity={selectedPreset === 8 && selectedMode !== 128 ? 0.5 : 1}
                         _hover={{
                           bg: "rgba(255, 255, 255, 0.7)",
                           borderColor: "rgba(255, 140, 0, 0.5)",
@@ -1494,8 +1511,8 @@ function KBLightSetting() {
                         color={textColor}
                         textAlign="center"
                         borderRadius="md"
-                        isDisabled={selectedPreset === 8}
-                        opacity={selectedPreset === 8 ? 0.5 : 1}
+                        isDisabled={selectedPreset === 8 && selectedMode !== 128}
+                        opacity={selectedPreset === 8 && selectedMode !== 128 ? 0.5 : 1}
                         _hover={{
                           bg: "rgba(255, 255, 255, 0.7)",
                           borderColor: "rgba(255, 140, 0, 0.5)",
@@ -1515,8 +1532,8 @@ function KBLightSetting() {
                         color={textColor}
                         textAlign="center"
                         borderRadius="md"
-                        isDisabled={selectedPreset === 8}
-                        opacity={selectedPreset === 8 ? 0.5 : 1}
+                        isDisabled={selectedPreset === 8 && selectedMode !== 128}
+                        opacity={selectedPreset === 8 && selectedMode !== 128 ? 0.5 : 1}
                         _hover={{
                           bg: "rgba(255, 255, 255, 0.7)",
                           borderColor: "rgba(255, 140, 0, 0.5)",
@@ -1542,8 +1559,8 @@ function KBLightSetting() {
                       color={textColor}
                       textAlign="center"
                       borderRadius="md"
-                      isDisabled={selectedPreset === 8}
-                      opacity={selectedPreset === 8 ? 0.5 : 1}
+                      isDisabled={selectedPreset === 8 && selectedMode !== 128}
+                      opacity={selectedPreset === 8 && selectedMode !== 128 ? 0.5 : 1}
                       _hover={{
                         bg: "rgba(255, 255, 255, 0.7)",
                         borderColor: "rgba(255, 140, 0, 0.5)",
@@ -1565,7 +1582,7 @@ function KBLightSetting() {
                 bg="rgba(255, 255, 255, 0.1)"
                 border="1px solid rgba(255, 140, 0, 0.2)"
                 textAlign="center"
-                minH="400px"
+                minH="300px"
                 display="flex"
                 flexDirection="column"
                 alignItems="center"
@@ -1579,6 +1596,45 @@ function KBLightSetting() {
           </Box>
         </Grid>
       </Box>
+
+      {/* 保存中Loading Modal */}
+      {isSettingLight && (
+        <Modal isOpen={true} onClose={() => {}} isCentered>
+          <ModalOverlay bg="rgba(0, 0, 0, 0.1)" backdropFilter="blur(8px)" />
+          <ModalContent
+            bg="rgba(255, 255, 255, 0.95)"
+            backdropFilter="blur(20px)"
+            borderRadius="20px"
+            p={8}
+            maxW="320px"
+            border="1px solid rgba(255, 165, 0, 0.2)"
+            boxShadow="0 8px 32px rgba(255, 165, 0, 0.1)"
+            style={{ WebkitBackdropFilter: "blur(20px)" }}
+          >
+            <Flex direction="column" align="center" justify="center">
+              <Box mb={6} position="relative">
+                <Spinner
+                  size="xl"
+                  thickness="3px"
+                  speed="0.8s"
+                  style={{
+                    color: "rgb(255, 140, 0)",
+                    filter: "drop-shadow(0 2px 4px rgba(255, 165, 0, 0.2))",
+                  }}
+                />
+              </Box>
+              <Text
+                fontSize="md"
+                fontWeight="500"
+                textAlign="center"
+                color="rgb(71, 85, 105)"
+              >
+                {t("1071")}
+              </Text>
+            </Flex>
+          </ModalContent>
+        </Modal>
+      )}
     </Box>
   );
 }

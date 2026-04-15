@@ -31,8 +31,20 @@ import {
   IconButton,
 } from "@chakra-ui/react";
 import { EditIcon } from "@chakra-ui/icons";
-import { useContext, useState, useRef, useCallback, useEffect } from "react";
+import type { UIEvent } from "react";
+import {
+  useContext,
+  useState,
+  useRef,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+} from "react";
 import { evtToAction } from "@/src/libs/macro";
+
+/** 与 globals.css 中虚拟行 contain-intrinsic-size 一致，用于窗口化渲染 */
+const MACRO_ACTION_ROW_HEIGHT = 48;
+const MACRO_ACTION_OVERSCAN = 8;
 
 function MacroActionList({
   list,
@@ -127,8 +139,8 @@ function MacroActionList({
     closeEditModal();
     
     toast({
-      title: "按键已更新",
-      description: `已将按键更改为 ${newKeyAction.name}`,
+      title: t("30"),
+      description: `${t("31")} ${newKeyAction.name}`,
       status: "success",
       duration: 2000,
       isClosable: true,
@@ -229,8 +241,52 @@ function MacroActionList({
 
   const { t } = useContext(MainContext);
 
-    // 透明背景样式
-    const transparentBgStyle = {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const prevListLenRef = useRef(list.length);
+  const [scrollTop, setScrollTop] = useState(0);
+  const [viewportH, setViewportH] = useState(400);
+
+  const onScrollPane = useCallback((e: UIEvent<HTMLDivElement>) => {
+    setScrollTop(e.currentTarget.scrollTop);
+  }, []);
+
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const measure = () => setViewportH(el.clientHeight || 400);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // 动作数量增加时滚动到底部（录制连续追加、插入按键等）
+  useLayoutEffect(() => {
+    if (list.length > prevListLenRef.current) {
+      const el = scrollRef.current;
+      if (el) {
+        requestAnimationFrame(() => {
+          el.scrollTop = el.scrollHeight;
+          setScrollTop(el.scrollTop);
+        });
+      }
+    }
+    prevListLenRef.current = list.length;
+  }, [list.length]);
+
+  const totalScrollHeight = list.length * MACRO_ACTION_ROW_HEIGHT;
+  const startIdx = Math.max(
+    0,
+    Math.floor(scrollTop / MACRO_ACTION_ROW_HEIGHT) - MACRO_ACTION_OVERSCAN
+  );
+  const endIdx = Math.min(
+    list.length,
+    Math.ceil((scrollTop + viewportH) / MACRO_ACTION_ROW_HEIGHT) +
+      MACRO_ACTION_OVERSCAN
+  );
+
+  // 透明背景样式
+  const transparentBgStyle = {
       backgroundColor: "rgba(255, 255, 255, 0.8)",
       backdropFilter: "blur(20px)",
       WebkitBackdropFilter: "blur(20px)",
@@ -412,143 +468,173 @@ function MacroActionList({
         </ModalContent>
       </Modal>
 
-      <div className="flex-1">
-        <ul 
-          className="h-[475px] panel-main-fg overflow-y-auto pr-2" 
+      <div className="flex-1 min-h-0 flex flex-col">
+        <div
+          className="flex flex-col flex-1 min-h-0 overflow-hidden panel-main-fg pr-2"
           style={transparentBgStyle}
         >
-          <li className="py-1">
+          <div className="macro-action-header shrink-0 border-b border-black/5">
             <div>{t("531")}</div>
             <div>{t("532")}</div>
             <div>{t("533")}</div>
             <div>{t("534")}</div>
-          </li>
-          {list.map((action, index) => (
-            <li
-              className=""
-              key={index}
-              onClick={() => {
-                if (startRecord) return; // 录制期间禁止选择
-                setSelected(index);
-              }}
-              data-selected={index == selected}
-              onContextMenu={() => {}}
-              style={{
-                pointerEvents: startRecord ? 'none' : 'auto',
-                opacity: startRecord ? 0.6 : 1,
-                cursor: startRecord ? 'not-allowed' : 'pointer'
-              }}
+          </div>
+          <div
+            ref={scrollRef}
+            onScroll={onScrollPane}
+            className="min-h-0 flex-1 overflow-y-auto"
+          >
+            <div
+              className="relative w-full"
+              style={{ height: totalScrollHeight }}
             >
-              <div className="text-sm text-center">{action.name}</div>
-              <div>
-                {action.action == 1 && t("525") }
-                {action.action == 0 && t("526") }
-                {action.action == 3 && t("537") }
-                {action.action == 4 && t("536") }
-                {action.action == 5 && t("540") }
-                {action.action == 6 && t("541") }
-              </div>
-              <div>
-                <NumberInput
-                  className="!border-none"
-                  value={action.delay}
-                  min={1}
-                  max={65535}
-                  isDisabled={startRecord}
-                  onClick={(event) => {
-                    if (startRecord) return;
-                    const t = event.target as HTMLInputElement;
-                    t.select();
-                  }}
-                  onBlur={(evt) => {
-                    if (startRecord) return;
-                    // 确保值在有效范围内
-                    const value = parseInt(evt.target.value);
-                    if (isNaN(value) || value < 1) {
-                      changeDelay(1, index);
-                    } else if (value > 65535) {
-                      changeDelay(65535, index);
-                    }
-                  }}
-                  onChange={(s, n) => {
-                    if (startRecord) return;
-                    // 确保输入的值在有效范围内
-                    if (n < 1) n = 1;
-                    if (n > 65535) n = 65535;
-                    changeDelay(n, index);
-                  }}
-                >
-                  <NumberInputField
-                    border={"none"}
-                    padding={0}
-                    textAlign={"right"}
-                  />
-                </NumberInput>
-              </div>
-              <div className="h-5 flex items-center justify-center gap-1">
-                {/* 编辑按键按钮 */}
-                <IconButton
-                  aria-label="编辑按键"
-                  icon={<EditIcon />}
-                  size="xs"
-                  variant="ghost"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    startEditKey(index);
-                  }}
-                  isDisabled={startRecord}
-                  style={{
-                    opacity: startRecord ? 0.6 : 1,
-                    pointerEvents: startRecord ? 'none' : 'auto'
-                  }}
-                  _hover={{
-                    bg: "rgba(255, 165, 0, 0.1)",
-                    color: "rgb(255, 140, 0)"
-                  }}
-                />
-                
-                {/* 原有的菜单 */}
-                <Menu>
-                  <MenuButton disabled={startRecord}>
-                    <svg
-                      className="h-5"
-                      viewBox="0 0 1024 1024"
-                      version="1.1"
-                      xmlns="http://www.w3.org/2000/svg"
-                      p-id="25981"
-                      width="32"
-                      height="32"
+              <div
+                className="absolute left-0 right-0 top-0 w-full"
+                style={{
+                  transform: `translateY(${startIdx * MACRO_ACTION_ROW_HEIGHT}px)`,
+                }}
+              >
+                {list.slice(startIdx, endIdx).map((action, sliceI) => {
+                  const index = startIdx + sliceI;
+                  return (
+                    <div
+                      className="macro-action-row"
+                      key={index}
+                      onClick={() => {
+                        if (startRecord) return;
+                        setSelected(index);
+                      }}
+                      data-selected={index === selected}
+                      onContextMenu={() => {}}
                       style={{
+                        height: MACRO_ACTION_ROW_HEIGHT,
+                        boxSizing: "border-box",
+                        pointerEvents: startRecord ? "none" : "auto",
                         opacity: startRecord ? 0.6 : 1,
-                        pointerEvents: startRecord ? 'none' : 'auto'
+                        cursor: startRecord ? "not-allowed" : "pointer",
                       }}
                     >
-                      <path
-                        d="M512 128c-46.933333 0-85.333333 38.4-85.333333 85.333333s38.4 85.333333 85.333333 85.333334 85.333333-38.4 85.333333-85.333334-38.4-85.333333-85.333333-85.333333z m0 597.333333c-46.933333 0-85.333333 38.4-85.333333 85.333334s38.4 85.333333 85.333333 85.333333 85.333333-38.4 85.333333-85.333333-38.4-85.333333-85.333333-85.333334z m0-298.666666c-46.933333 0-85.333333 38.4-85.333333 85.333333s38.4 85.333333 85.333333 85.333333 85.333333-38.4 85.333333-85.333333-38.4-85.333333-85.333333-85.333333z"
-                        p-id="25982"
-                        fill="#e6e6e6"
-                      ></path>
-                    </svg>
-                  </MenuButton>
-                  <MenuList
-                    p={0}
-                    color={"gray"}
-                    overflow={"hidden"}
-                    fontSize={".85rem"}
-                    minW={"3.5rem"}
-                    textAlign={"center"}
-                    borderRadius={"2px"}
-                  >
-                    <MenuItem onClick={() => moveTop()}>{t("535")}</MenuItem>
-                    <MenuItem onClick={() => moveUp()}>{t("536")}</MenuItem>
-                    <MenuItem onClick={() => moveDown()}>{t("537")}</MenuItem>
-                    <MenuItem onClick={() => moveBottom()}>{t("538")}</MenuItem>
-                  </MenuList>
-                </Menu>
+                      <div className="text-sm text-center">{action.name}</div>
+                      <div>
+                        {action.action === 1 && t("525")}
+                        {action.action === 0 && t("526")}
+                        {action.action === 3 && t("537")}
+                        {action.action === 4 && t("536")}
+                        {action.action === 5 && t("540")}
+                        {action.action === 6 && t("541")}
+                      </div>
+                      <div>
+                        <NumberInput
+                          className="!border-none"
+                          value={action.delay}
+                          min={1}
+                          max={65535}
+                          isDisabled={startRecord}
+                          onClick={(event) => {
+                            if (startRecord) return;
+                            const target = event.target as HTMLInputElement;
+                            target.select();
+                          }}
+                          onBlur={(evt) => {
+                            if (startRecord) return;
+                            const value = parseInt(
+                              (evt.target as HTMLInputElement).value,
+                              10
+                            );
+                            if (isNaN(value) || value < 1) {
+                              changeDelay(1, index);
+                            } else if (value > 65535) {
+                              changeDelay(65535, index);
+                            }
+                          }}
+                          onChange={(_s, n) => {
+                            if (startRecord) return;
+                            let v = n;
+                            if (v < 1) v = 1;
+                            if (v > 65535) v = 65535;
+                            changeDelay(v, index);
+                          }}
+                        >
+                          <NumberInputField
+                            border={"none"}
+                            padding={0}
+                            textAlign={"right"}
+                          />
+                        </NumberInput>
+                      </div>
+                      <div className="h-5 flex items-center justify-center gap-1">
+                        <IconButton
+                          aria-label="编辑按键"
+                          icon={<EditIcon />}
+                          size="xs"
+                          variant="ghost"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            startEditKey(index);
+                          }}
+                          isDisabled={startRecord}
+                          style={{
+                            opacity: startRecord ? 0.6 : 1,
+                            pointerEvents: startRecord ? "none" : "auto",
+                          }}
+                          _hover={{
+                            bg: "rgba(255, 165, 0, 0.1)",
+                            color: "rgb(255, 140, 0)",
+                          }}
+                        />
+                        <Menu>
+                          <MenuButton disabled={startRecord}>
+                            <svg
+                              className="h-5"
+                              viewBox="0 0 1024 1024"
+                              version="1.1"
+                              xmlns="http://www.w3.org/2000/svg"
+                              p-id="25981"
+                              width="32"
+                              height="32"
+                              style={{
+                                opacity: startRecord ? 0.6 : 1,
+                                pointerEvents: startRecord ? "none" : "auto",
+                              }}
+                            >
+                              <path
+                                d="M512 128c-46.933333 0-85.333333 38.4-85.333333 85.333333s38.4 85.333333 85.333333 85.333334 85.333333-38.4 85.333333-85.333334-38.4-85.333333-85.333333-85.333333z m0 597.333333c-46.933333 0-85.333333 38.4-85.333333 85.333334s38.4 85.333333 85.333333 85.333333 85.333333-38.4 85.333333-85.333333-38.4-85.333333-85.333333-85.333334z m0-298.666666c-46.933333 0-85.333333 38.4-85.333333 85.333333s38.4 85.333333 85.333333 85.333333 85.333333-38.4 85.333333-85.333333-38.4-85.333333-85.333333-85.333333z"
+                                p-id="25982"
+                                fill="#e6e6e6"
+                              />
+                            </svg>
+                          </MenuButton>
+                          <MenuList
+                            p={0}
+                            color={"gray"}
+                            overflow={"hidden"}
+                            fontSize={".85rem"}
+                            minW={"3.5rem"}
+                            textAlign={"center"}
+                            borderRadius={"2px"}
+                          >
+                            <MenuItem onClick={() => moveTop()}>
+                              {t("535")}
+                            </MenuItem>
+                            <MenuItem onClick={() => moveUp()}>
+                              {t("536")}
+                            </MenuItem>
+                            <MenuItem onClick={() => moveDown()}>
+                              {t("537")}
+                            </MenuItem>
+                            <MenuItem onClick={() => moveBottom()}>
+                              {t("538")}
+                            </MenuItem>
+                          </MenuList>
+                        </Menu>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
-            </li>
-          ))}
-        </ul>
+            </div>
+          </div>
+        </div>
       </div>
 
       <Flex

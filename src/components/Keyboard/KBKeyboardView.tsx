@@ -5,7 +5,7 @@ import keyboardData from "@/src/data/layout/k104.json";
 import { KeyInfo } from "@/src/types/types";
 import { MainContext } from "@/src/providers/MainProvider";
 import KeyboardLayer from "./KeyboardLayer";
-import { Box, Text, useToast, useUpdateEffect } from "@chakra-ui/react";
+import { Box, Text, useToast, useUpdateEffect, Modal, ModalOverlay, ModalContent, Spinner, Flex } from "@chakra-ui/react";
 import _ from "lodash";
 
 // 定义键盘按键的类型
@@ -107,6 +107,9 @@ function KBKeyboardView() {
   // 自定义灯光模式的拖拽状态
   const [isDragging, setIsDragging] = useState<boolean>(false);
 
+  // 保存中loading状态（用于设置按键颜色时的提示）
+  const [isSaving, setIsSaving] = useState(false);
+
   // 是否在按键设置界面
   const isKeySettingTab = currentTab === "kb-keyremap";
   
@@ -135,13 +138,36 @@ function KBKeyboardView() {
       }
       return;
     }
-  
-  setSelectedKeyIndex(index);
-  const key = layoutKeys[index];
-  if (key && key.name === "Fn") {
-    handleFnClick(index);
-  }
-};
+
+    setSelectedKeyIndex(index);
+    const key = layoutKeys[index];
+
+    // 特殊按键点击提示（这些键无法被“改键/重映射”）
+    if (key?.name === "Calculator" && key.code === 112) {
+      toast({
+        title: t(814),
+        status: "warning",
+        position: "top",
+        duration: 2000,
+        isClosable: true,
+      });
+    } else if (key?.name === "Fn" && key.code === 175) {
+      toast({
+        title: t(815),
+        status: "warning",
+        position: "top",
+        duration: 2000,
+        isClosable: true,
+      });
+      handleFnClick(index);
+      return;
+    }
+
+    // Fn 键：保持原有行为（切换到 FN 层）
+    if (key?.name === "Fn") {
+      handleFnClick(index);
+    }
+  };
 
   const drop = (evt: any, index: number) => {
     evt.preventDefault();
@@ -438,7 +464,14 @@ function KBKeyboardView() {
       updateKeyboardKeyColor(newKeyColors);
       console.log("newKeyColors", newKeyColors);
       if (connectedKeyboard) {
-        connectedKeyboard.setKeyColor(newKeyColors);
+        try {
+          setIsSaving(true);
+          await connectedKeyboard.setKeyColor(newKeyColors);
+          setIsSaving(false);
+        } catch (error) {
+          console.error("设置按键颜色失败:", error);
+          setIsSaving(false);
+        }
       }
     }
   };
@@ -475,7 +508,14 @@ function KBKeyboardView() {
       updateKeyboardKeyColor(newKeyColors);
       console.log("newKeyColors", newKeyColors);
       if (connectedKeyboard) {
-        connectedKeyboard.setKeyColor(newKeyColors);
+        try {
+          setIsSaving(true);
+          await connectedKeyboard.setKeyColor(newKeyColors);
+          setIsSaving(false);
+        } catch (error) {
+          console.error("设置按键颜色失败:", error);
+          setIsSaving(false);
+        }
       }
     }
   };
@@ -570,7 +610,7 @@ function KBKeyboardView() {
     const normalizedDistance = distance / maxDistance;
 
     // 单色常亮模式 (0x10-0x17)
-    if (mode >= 0x10 && mode <= 0x17) {
+    if (mode >= 0x30 && mode <= 0x37) {
       const staticColors = {
         0x10: "rgba(255, 0, 0, 0.9)", // 红色
         0x11: "rgba(255, 140, 0, 0.9)", // 橙色 - 与主题一致
@@ -796,6 +836,45 @@ function KBKeyboardView() {
           />
         )}
       </div>
+
+      {/* 保存中Loading Modal */}
+      {isSaving && (
+        <Modal isOpen={true} onClose={() => {}} isCentered>
+          <ModalOverlay bg="rgba(0, 0, 0, 0.1)" backdropFilter="blur(8px)" />
+          <ModalContent
+            bg="rgba(255, 255, 255, 0.95)"
+            backdropFilter="blur(20px)"
+            borderRadius="20px"
+            p={8}
+            maxW="320px"
+            border="1px solid rgba(255, 165, 0, 0.2)"
+            boxShadow="0 8px 32px rgba(255, 165, 0, 0.1)"
+            style={{ WebkitBackdropFilter: "blur(20px)" }}
+          >
+            <Flex direction="column" align="center" justify="center">
+              <Box mb={6} position="relative">
+                <Spinner
+                  size="xl"
+                  thickness="3px"
+                  speed="0.8s"
+                  style={{
+                    color: "rgb(255, 140, 0)",
+                    filter: "drop-shadow(0 2px 4px rgba(255, 165, 0, 0.2))",
+                  }}
+                />
+              </Box>
+              <Text
+                fontSize="md"
+                fontWeight="500"
+                textAlign="center"
+                color="rgb(71, 85, 105)"
+              >
+                {t("1071")}
+              </Text>
+            </Flex>
+          </ModalContent>
+        </Modal>
+      )}
     </div>
   );
 }

@@ -106,8 +106,8 @@ export type MacroProfile = {
 export type FilterDevice = {
     vendorId?: number,
     productId?: number,
-    usagePage: number,
-    usage: number,
+    usagePage?: number,
+    usage?: number,
 }
 
 
@@ -146,10 +146,10 @@ export type KBFuncInfo = {
     fnLayer: number,
     reportRate: number,
     macMode: number,
-    keyRespond: number
+    keyRespond: number,
     lockWin: number,
     lockAltF4: number,
     lockAltTab: number,
     sleepTimer: number,
-    deepsleepTime: number,
+    hibernateTimer: number,
 }

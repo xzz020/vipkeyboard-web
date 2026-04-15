@@ -29,23 +29,49 @@ import {
   useToast,
 } from "@chakra-ui/react";
 import { motion } from "framer-motion";
-import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { MainContext } from "@/src/providers/MainProvider";
 import { MacroProfile, MacroAction } from "@/src/types/types";
 import EditItem from "../base/EditItem";
 import MacroActionList from "../base/MacroActionList";
-import { addMacroActionList, evtToAction } from "@/src/libs/macro";
+import {
+  addMacroActionList,
+  evtToAction,
+  isMacroProfileIndexUsedByAnyKey,
+} from "@/src/libs/macro";
+
+const MACRO_MAX_ACTIONS = 110;
+/** Chakra 同 id 的 toast 会合并，避免上限提示叠多条 */
+const MACRO_LIMIT_TOAST_ID = "macro-action-limit";
+const MACRO_IN_USE_TOAST_ID = "macro-profile-in-use";
 
 function Macro() {
   const [startRecord, setStartRecord] = useState(false);
+  // 2.4G 下发 `setMacro` 可能较慢：连点会导致本地状态更新交错，因此需要串行锁定
+  const [isSendingMacro, setIsSendingMacro] = useState(false);
+  const isSendingMacroRef = useRef(false);
+  const [sendingMouseButton, setSendingMouseButton] = useState<number | null>(null);
   const [delayTime, setDelayTime] = useState(100);
   const [delayType, setDelayType] = useState("1");
-  const [lastActionTime, setLastActionTime] = useState(0);
   const [selectAction, setSelectAction] = useState(-1);
+  const lastActionTimeRef = useRef(0);
+  const delayTimeRef = useRef(delayTime);
+  const delayTypeRef = useRef(delayType);
+  const limitToastShownRef = useRef(false);
+  const recordPendingRef = useRef<(KeyboardEvent | MouseEvent)[]>([]);
+  const recordRafRef = useRef<number | null>(null);
   const toast = useToast();
 
   const {
     connectedKeyboard,
+    profiles,
     localMacroName,
     macroProfiles,
     setMacroProfiles,
@@ -59,6 +85,21 @@ function Macro() {
   const [macroActionList, setMarcoActionList] = useState<MacroAction[]>([]);
   // 输入框输入
   const [jpzhInput, setJpzhInput] = useState<MacroAction | null>(null)
+  const isMacroLocked = startRecord || isSendingMacro;
+
+  /** 所有宏配置动作总数；当前选中项以编辑中的 macroActionList 为准 */
+  const totalMacroActionCount = useMemo(
+    () =>
+      macroProfiles.reduce((sum, profile, i) => {
+        const len =
+          i === selectMacroProfile
+            ? macroActionList.length
+            : profile.list?.length || 0;
+        return sum + len;
+      }, 0),
+    [macroProfiles, macroActionList, selectMacroProfile]
+  );
+  const isAtMacroActionLimit = totalMacroActionCount >= MACRO_MAX_ACTIONS;
   // 配置弹窗的状态管理
   const { isOpen: isOpen, onOpen: onOpen, onClose: onClose } = useDisclosure();
 
@@ -74,49 +115,77 @@ function Macro() {
   }, [selectMacroProfile, macroProfiles]);
 
   useEffect(() => {
+    delayTimeRef.current = delayTime;
+  }, [delayTime]);
+
+  useEffect(() => {
+    delayTypeRef.current = delayType;
+  }, [delayType]);
+
+  useEffect(() => {
+    if (macroActionList.length < MACRO_MAX_ACTIONS) {
+      limitToastShownRef.current = false;
+    }
+  }, [macroActionList.length]);
+
+  const flushRecordPending = useCallback(() => {
+    recordRafRef.current = null;
+    const batch = recordPendingRef.current;
+    recordPendingRef.current = [];
+    if (batch.length === 0) return;
+
+    setMarcoActionList((actionList: MacroAction[]) => {
+      let list = actionList;
+      for (const event of batch) {
+        if (list.length >= MACRO_MAX_ACTIONS) {
+          if (!limitToastShownRef.current) {
+            limitToastShownRef.current = true;
+            queueMicrotask(() => {
+              toast({
+                id: MACRO_LIMIT_TOAST_ID,
+                title: t("588"),
+                status: "warning",
+                duration: 3000,
+                isClosable: true,
+                position: "top",
+                variant: "subtle",
+                containerStyle: {
+                  backdropFilter: "blur(10px)",
+                },
+              });
+            });
+          }
+          break;
+        }
+        if (event instanceof KeyboardEvent) {
+          if (event.repeat) continue;
+        } else {
+          if (event.target instanceof HTMLButtonElement) {
+            if (event.target?.classList?.contains("btn-record")) continue;
+          }
+        }
+        const time = Math.floor(event.timeStamp);
+        const dt = delayTypeRef.current;
+        const delay = dt === "0" ? 0 : dt === "1" ? -1 : delayTimeRef.current;
+        list = addMacroActionList(
+          list,
+          event,
+          time,
+          delay,
+          lastActionTimeRef.current
+        );
+        lastActionTimeRef.current = time;
+      }
+      return list;
+    });
+  }, [toast, t]);
+
+  useEffect(() => {
     const addAction = (event: KeyboardEvent | MouseEvent) => {
       event.preventDefault();
-      
-      // 检查宏动作数量限制
-      if (macroActionList.length >= 110) {
-        toast({
-          title: t("588"),
-          description: t("macro_action_limit_reached"), // "宏动作数量已达上限(110个)"
-          status: "warning",
-          duration: 3000,
-          isClosable: true,
-          position: "top",
-          variant: "subtle",
-          containerStyle: {
-            backdropFilter: "blur(10px)",
-          },
-        });
-        return;
-      }
-
-      if (event instanceof KeyboardEvent) {
-        if (event.repeat) {
-          return;
-        }
-        setMarcoActionList((actionList: MacroAction[]) => {
-          const time = Math.floor(event.timeStamp);
-          const delay =
-            delayType == "0" ? 0 : delayType == "1" ? -1 : delayTime;
-          setLastActionTime(time);
-          return addMacroActionList(actionList, event, time, delay, lastActionTime);
-        });
-      } else {
-        if (event.target instanceof HTMLButtonElement) {
-          if (event.target?.classList?.contains("btn-record")) return;
-        }
-        // console.log('鼠标滚动',event)
-        setMarcoActionList((actionList: MacroAction[]) => {
-          const time = Math.floor(event.timeStamp);
-          const delay =
-            delayType == "0" ? 0 : delayType == "1" ? -1 : delayTime;
-          setLastActionTime(time);
-          return addMacroActionList(actionList, event, time, delay, lastActionTime);
-        });
+      recordPendingRef.current.push(event);
+      if (recordRafRef.current == null) {
+        recordRafRef.current = requestAnimationFrame(flushRecordPending);
       }
     };
     window.oncontextmenu = (e) => {
@@ -127,23 +196,30 @@ function Macro() {
       window.document.addEventListener("keyup", addAction);
       window.document.addEventListener("mousedown", addAction);
       window.document.addEventListener("mouseup", addAction);
-      //window.document.addEventListener('wheel', addAction);
     } else {
+      if (recordRafRef.current != null) {
+        cancelAnimationFrame(recordRafRef.current);
+        recordRafRef.current = null;
+      }
+      recordPendingRef.current = [];
       window.document.removeEventListener("keydown", addAction);
       window.document.removeEventListener("keyup", addAction);
       window.document.removeEventListener("mousedown", addAction);
       window.document.removeEventListener("mouseup", addAction);
-      //window.document.removeEventListener('wheel', addAction);
     }
 
     return () => {
+      if (recordRafRef.current != null) {
+        cancelAnimationFrame(recordRafRef.current);
+        recordRafRef.current = null;
+      }
+      recordPendingRef.current = [];
       window.document.removeEventListener("keydown", addAction);
       window.document.removeEventListener("keyup", addAction);
       window.document.removeEventListener("mousedown", addAction);
       window.document.removeEventListener("mouseup", addAction);
-      //window.document.removeEventListener('wheel', addAction);
     };
-  }, [startRecord, lastActionTime, delayTime, delayType]);
+  }, [startRecord, flushRecordPending]);
 
   // 插入按键的时候获取按键
   const getKey = useCallback((event: KeyboardEvent | MouseEvent) => {
@@ -165,7 +241,7 @@ function Macro() {
   // 插入按键事件
   const insertkey = (action: MacroAction | null) => {
     window.document.removeEventListener("keydown", getKey);
-    if (startRecord) return;
+    if (isMacroLocked) return;
     
     // 检查是否有选中的宏配置
     if (selectMacroProfile < 0 || macroProfiles.length === 0) {
@@ -186,11 +262,13 @@ function Macro() {
 
     // 检查宏动作数量限制
     //if (macroActionList.length + 2 > 110) { // +2 是因为每次插入会添加按下和释放两个动作
-    const totalActionCount = macroProfiles.reduce((sum, profile) => sum + (profile.list?.length || 0), 0) + macroActionList.length;
-      if (totalActionCount >= 110) {
+    const totalActionCount =
+      macroProfiles.reduce((sum, profile) => sum + (profile.list?.length || 0), 0) +
+      macroActionList.length;
+    if (totalActionCount >= MACRO_MAX_ACTIONS) {
       toast({
+        id: MACRO_LIMIT_TOAST_ID,
         title: t("588"),
-        description: t("macro_action_limit_reached"),
         status: "warning",
         duration: 3000,
         isClosable: true,
@@ -248,12 +326,18 @@ function Macro() {
   // 插入鼠标的宏事件
   const insertMouseMacro = async (type: string, button: number) => {
     if (startRecord) return;
-  
+    if (isSendingMacroRef.current) return;
+
+    isSendingMacroRef.current = true;
+    setIsSendingMacro(true);
+    setSendingMouseButton(button);
+    try {
     
     // 检查宏动作数量限制
     const actionCount = type === 'wheel' ? 1 : 2; // 滚轮事件只添加一个动作，其他鼠标事件添加两个
-    if (macroActionList.length + actionCount > 110) {
+    if (macroActionList.length + actionCount > MACRO_MAX_ACTIONS) {
       toast({
+        id: MACRO_LIMIT_TOAST_ID,
         title: t("590"),
         description: t("588"),
         status: "warning",
@@ -341,11 +425,45 @@ function Macro() {
     if (connectedKeyboard) {
       await connectedKeyboard.setMacro(newMacroData);
     }
+    } catch (e) {
+      toast({
+        title: t("590"),
+        description: String(e),
+        status: "error",
+        duration: 3000,
+        isClosable: true,
+        position: "top",
+        variant: "subtle",
+        containerStyle: {
+          backdropFilter: "blur(10px)",
+        },
+      });
+    } finally {
+      isSendingMacroRef.current = false;
+      setIsSendingMacro(false);
+      setSendingMouseButton(null);
+    }
   }
 
   const addMacro = () => {
     // 录制期间禁止添加宏配置
-    if (startRecord) {
+    if (isMacroLocked) {
+      return;
+    }
+
+    if (isAtMacroActionLimit) {
+      toast({
+        id: MACRO_LIMIT_TOAST_ID,
+        title: t("588"),
+        status: "warning",
+        duration: 3000,
+        isClosable: true,
+        position: "top",
+        variant: "subtle",
+        containerStyle: {
+          backdropFilter: "blur(10px)",
+        },
+      });
       return;
     }
 
@@ -376,15 +494,17 @@ function Macro() {
 
   const changeProfileName = (index: number, name: string) => {
     // 录制期间禁止修改宏名称
-    if (startRecord) {
+    if (isMacroLocked) {
       return;
     }
+
+    const prevTrimmed = (macroProfiles[index]?.name ?? "").trim();
 
     // 确保名称不为空，如果为空则使用默认名称
     let validName = name.trim();
     if (!validName) {
       validName = t("530") + (index + 1);
-      
+
       // 显示提示信息
       toast({
         title: t("550"),
@@ -399,7 +519,27 @@ function Macro() {
         },
       });
     }
-    
+
+    if (
+      validName !== prevTrimmed &&
+      isMacroProfileIndexUsedByAnyKey(index, profiles)
+    ) {
+      toast({
+        id: MACRO_IN_USE_TOAST_ID,
+        // title: t("550"),
+        description: t("1072"),
+        status: "warning",
+        duration: 3000,
+        isClosable: true,
+        position: "top",
+        variant: "subtle",
+        containerStyle: {
+          backdropFilter: "blur(10px)",
+        },
+      });
+      return;
+    }
+
     setMacroProfiles((macroProfiles: MacroProfile[]) => {
       return macroProfiles.map((profile, i) =>
         index == i ? { ...profile, name: validName } : profile
@@ -409,7 +549,24 @@ function Macro() {
 
   const deleteProfile = (index: number) => {
     // 录制期间禁止删除宏配置
-    if (startRecord) {
+    if (isMacroLocked) {
+      return;
+    }
+
+    if (isMacroProfileIndexUsedByAnyKey(index, profiles)) {
+      toast({
+        id: MACRO_IN_USE_TOAST_ID,
+        // title: t("550"),
+        description: t("1072"),
+        status: "warning",
+        duration: 3000,
+        isClosable: true,
+        position: "top",
+        variant: "subtle",
+        containerStyle: {
+          backdropFilter: "blur(10px)",
+        },
+      });
       return;
     }
 
@@ -420,6 +577,7 @@ function Macro() {
     localStorage.setItem(localMacroName, JSON.stringify(newMacroProfiles));
   };
   const startRec = async () => {
+    if (isSendingMacroRef.current) return;
     // 检查是否有选中的宏配置
     if (selectMacroProfile < 0 || macroProfiles.length === 0) {
       toast({
@@ -436,12 +594,12 @@ function Macro() {
       });
       return;
     }
-    
-    const totalActionCount = macroProfiles.reduce((sum, profile) => sum + (profile.list?.length || 0), 0);
-    if (totalActionCount >= 110) {
+
+    // 仅禁止「开始」录制；已达上限时仍须能「停止」录制
+    if (!startRecord && isAtMacroActionLimit) {
       toast({
+        id: MACRO_LIMIT_TOAST_ID,
         title: t("588"),
-        description: t("macro_action_limit_reached"),
         status: "warning",
         duration: 3000,
         isClosable: true,
@@ -472,8 +630,12 @@ function Macro() {
         await connectedKeyboard.setMacro(newMacroData);
       }
     } else {
-      // 开始录制时，重置为0而不是当前时间戳，这样第一个动作会使用固定延迟
-      setLastActionTime(new Date().getTime());
+      if (recordRafRef.current != null) {
+        cancelAnimationFrame(recordRafRef.current);
+        recordRafRef.current = null;
+      }
+      recordPendingRef.current = [];
+      lastActionTimeRef.current = Date.now();
     }
   };
 
@@ -527,7 +689,7 @@ function Macro() {
   // 处理宏配置选择
   const handleMacroProfileSelect = (index: number) => {
     // 录制期间禁止切换宏配置
-    if (startRecord) {
+    if (isMacroLocked) {
       return;
     }
     
@@ -654,17 +816,17 @@ function Macro() {
                             ? "bg-orange-500 text-white" 
                             : "text-black hover:bg-orange-100"
                         } ${
-                          startRecord ? "cursor-not-allowed opacity-60" : "hover:cursor-pointer"
+                          isMacroLocked ? "cursor-not-allowed opacity-60" : "hover:cursor-pointer"
                         }`}
                         onClick={() => handleMacroProfileSelect(index)}
                         style={{
-                          pointerEvents: startRecord ? 'none' : 'auto'
+                          pointerEvents: isMacroLocked ? 'none' : 'auto'
                         }}
                       >
                         <Box 
                           style={{ 
-                            pointerEvents: startRecord ? 'none' : 'auto',
-                            opacity: startRecord ? 0.6 : 1,
+                            pointerEvents: isMacroLocked ? 'none' : 'auto',
+                            opacity: isMacroLocked ? 0.6 : 1,
                             width: '100%'
                           }}
                         >
@@ -689,17 +851,17 @@ function Macro() {
                       className="main-btn"
                       variant={"unstyled"}
                       onClick={() => addMacro()}
-                      isDisabled={startRecord}
-                      opacity={startRecord ? 0.6 : 1}
-                      cursor={startRecord ? "not-allowed" : "pointer"}
+                      isDisabled={isMacroLocked}
+                      opacity={isMacroLocked ? 0.6 : 1}
+                      cursor={isMacroLocked ? "not-allowed" : "pointer"}
                       _hover={{
-                        bg: startRecord ? "transparent" : "rgba(255, 165, 0, 0.1)",
-                        color: startRecord ? "inherit" : "rgb(255, 140, 0)"
+                        bg: isMacroLocked ? "transparent" : "rgba(255, 165, 0, 0.1)",
+                        color: isMacroLocked ? "inherit" : "rgb(255, 140, 0)",
                       }}
                       _disabled={{
                         cursor: "not-allowed",
                         opacity: 0.6,
-                        _hover: { bg: "transparent" }
+                        _hover: { bg: "transparent" },
                       }}
                     >
                       {t("501")}
@@ -749,7 +911,7 @@ function Macro() {
                 <MacroActionList
                   list={macroActionList}
                   onChange={setActionData}
-                  startRecord={startRecord}
+                  startRecord={isMacroLocked}
                 />
               </Box>
             </Box>
@@ -767,7 +929,7 @@ function Macro() {
                   className="main-btn btn-record !text-white"
                   _focusVisible={{ boxShadow: "none" }}
                   onClick={() => startRec()}
-                  isDisabled={selectMacroProfile < 0 || macroProfiles.length === 0}
+                  isDisabled={isSendingMacro || selectMacroProfile < 0 || macroProfiles.length === 0}
                   opacity={selectMacroProfile < 0 || macroProfiles.length === 0 ? 0.6 : 1}
                   bg={startRecord ? "rgb(255, 140, 0)" : "rgba(255, 140, 0, 0.8)"}
                   _hover={{
@@ -857,76 +1019,76 @@ function Macro() {
                       }
                     }}
                   >
-                    <Box className='mouse-content-option'
+                    <Box className={`mouse-content-option ${isSendingMacro && sendingMouseButton === 0 ? "pulse-bg" : ""}`}
                       onClick={() => insertMouseMacro('mouse', 0)}
                       sx={{
-                        pointerEvents: startRecord || selectMacroProfile < 0 || macroProfiles.length === 0 ? 'none' : 'auto',
-                        opacity: startRecord || selectMacroProfile < 0 || macroProfiles.length === 0 ? 0.6 : 1,
-                        cursor: startRecord ? 'not-allowed' : 'pointer',
+                        pointerEvents: isMacroLocked || selectMacroProfile < 0 || macroProfiles.length === 0 ? 'none' : 'auto',
+                        opacity: isMacroLocked || selectMacroProfile < 0 || macroProfiles.length === 0 ? (isSendingMacro && sendingMouseButton === 0 ? 1 : 0.6) : 1,
+                        cursor: isMacroLocked ? 'not-allowed' : 'pointer',
                         '&:hover': {
-                          bg: startRecord ? 'transparent' : 'rgba(255, 165, 0, 0.1)',
-                          color: startRecord ? 'inherit' : 'rgb(255, 140, 0)',
-                          borderColor: startRecord ? 'transparent' : 'rgba(255, 165, 0, 0.3)'
+                          bg: isMacroLocked ? 'transparent' : 'rgba(255, 165, 0, 0.1)',
+                          color: isMacroLocked ? 'inherit' : 'rgb(255, 140, 0)',
+                          borderColor: isMacroLocked ? 'transparent' : 'rgba(255, 165, 0, 0.3)'
                         }
                       }}
                     >
                       {t("102")}
                     </Box>
-                    <Box className='mouse-content-option'
+                    <Box className={`mouse-content-option ${isSendingMacro && sendingMouseButton === 2 ? "pulse-bg" : ""}`}
                       onClick={() => insertMouseMacro('mouse', 2)}
                       sx={{
-                        pointerEvents: startRecord || selectMacroProfile < 0 || macroProfiles.length === 0 ? 'none' : 'auto',
-                        opacity: startRecord || selectMacroProfile < 0 || macroProfiles.length === 0 ? 0.6 : 1,
-                        cursor: startRecord ? 'not-allowed' : 'pointer',
+                        pointerEvents: isMacroLocked || selectMacroProfile < 0 || macroProfiles.length === 0 ? 'none' : 'auto',
+                        opacity: isMacroLocked || selectMacroProfile < 0 || macroProfiles.length === 0 ? (isSendingMacro && sendingMouseButton === 2 ? 1 : 0.6) : 1,
+                        cursor: isMacroLocked ? 'not-allowed' : 'pointer',
                         '&:hover': {
-                          bg: startRecord ? 'transparent' : 'rgba(255, 165, 0, 0.1)',
-                          color: startRecord ? 'inherit' : 'rgb(255, 140, 0)',
-                          borderColor: startRecord ? 'transparent' : 'rgba(255, 165, 0, 0.3)'
+                          bg: isMacroLocked ? 'transparent' : 'rgba(255, 165, 0, 0.1)',
+                          color: isMacroLocked ? 'inherit' : 'rgb(255, 140, 0)',
+                          borderColor: isMacroLocked ? 'transparent' : 'rgba(255, 165, 0, 0.3)'
                         }
                       }}
                     >
                       {t("104")}
                     </Box>
-                    <Box className='mouse-content-option'
+                    <Box className={`mouse-content-option ${isSendingMacro && sendingMouseButton === 1 ? "pulse-bg" : ""}`}
                       onClick={() => insertMouseMacro('mouse', 1)}
                       sx={{
-                        pointerEvents: startRecord || selectMacroProfile < 0 || macroProfiles.length === 0 ? 'none' : 'auto',
-                        opacity: startRecord || selectMacroProfile < 0 || macroProfiles.length === 0 ? 0.6 : 1,
-                        cursor: startRecord ? 'not-allowed' : 'pointer',
+                        pointerEvents: isMacroLocked || selectMacroProfile < 0 || macroProfiles.length === 0 ? 'none' : 'auto',
+                        opacity: isMacroLocked || selectMacroProfile < 0 || macroProfiles.length === 0 ? (isSendingMacro && sendingMouseButton === 1 ? 1 : 0.6) : 1,
+                        cursor: isMacroLocked ? 'not-allowed' : 'pointer',
                         '&:hover': {
-                          bg: startRecord ? 'transparent' : 'rgba(255, 165, 0, 0.1)',
-                          color: startRecord ? 'inherit' : 'rgb(255, 140, 0)',
-                          borderColor: startRecord ? 'transparent' : 'rgba(255, 165, 0, 0.3)'
+                          bg: isMacroLocked ? 'transparent' : 'rgba(255, 165, 0, 0.1)',
+                          color: isMacroLocked ? 'inherit' : 'rgb(255, 140, 0)',
+                          borderColor: isMacroLocked ? 'transparent' : 'rgba(255, 165, 0, 0.3)'
                         }
                       }}
                     >
                       {t("105")}
                     </Box>
-                    <Box className='mouse-content-option'
+                    <Box className={`mouse-content-option ${isSendingMacro && sendingMouseButton === 3 ? "pulse-bg" : ""}`}
                       onClick={() => insertMouseMacro('mouse', 3)}
                       sx={{
-                        pointerEvents: startRecord || selectMacroProfile < 0 || macroProfiles.length === 0 ? 'none' : 'auto',
-                        opacity: startRecord || selectMacroProfile < 0 || macroProfiles.length === 0 ? 0.6 : 1,
-                        cursor: startRecord ? 'not-allowed' : 'pointer',
+                        pointerEvents: isMacroLocked || selectMacroProfile < 0 || macroProfiles.length === 0 ? 'none' : 'auto',
+                        opacity: isMacroLocked || selectMacroProfile < 0 || macroProfiles.length === 0 ? (isSendingMacro && sendingMouseButton === 3 ? 1 : 0.6) : 1,
+                        cursor: isMacroLocked ? 'not-allowed' : 'pointer',
                         '&:hover': {
-                          bg: startRecord ? 'transparent' : 'rgba(255, 165, 0, 0.1)',
-                          color: startRecord ? 'inherit' : 'rgb(255, 140, 0)',
-                          borderColor: startRecord ? 'transparent' : 'rgba(255, 165, 0, 0.3)'
+                          bg: isMacroLocked ? 'transparent' : 'rgba(255, 165, 0, 0.1)',
+                          color: isMacroLocked ? 'inherit' : 'rgb(255, 140, 0)',
+                          borderColor: isMacroLocked ? 'transparent' : 'rgba(255, 165, 0, 0.3)'
                         }
                       }}
                     >
                       {t("107")}
                     </Box>
-                    <Box className='mouse-content-option'
+                    <Box className={`mouse-content-option ${isSendingMacro && sendingMouseButton === 4 ? "pulse-bg" : ""}`}
                       onClick={() => insertMouseMacro('mouse', 4)}
                       sx={{
-                        pointerEvents: startRecord || selectMacroProfile < 0 || macroProfiles.length === 0 ? 'none' : 'auto',
-                        opacity: startRecord || selectMacroProfile < 0 || macroProfiles.length === 0 ? 0.6 : 1,
-                        cursor: startRecord ? 'not-allowed' : 'pointer',
+                        pointerEvents: isMacroLocked || selectMacroProfile < 0 || macroProfiles.length === 0 ? 'none' : 'auto',
+                        opacity: isMacroLocked || selectMacroProfile < 0 || macroProfiles.length === 0 ? (isSendingMacro && sendingMouseButton === 4 ? 1 : 0.6) : 1,
+                        cursor: isMacroLocked ? 'not-allowed' : 'pointer',
                         '&:hover': {
-                          bg: startRecord ? 'transparent' : 'rgba(255, 165, 0, 0.1)',
-                          color: startRecord ? 'inherit' : 'rgb(255, 140, 0)',
-                          borderColor: startRecord ? 'transparent' : 'rgba(255, 165, 0, 0.3)'
+                          bg: isMacroLocked ? 'transparent' : 'rgba(255, 165, 0, 0.1)',
+                          color: isMacroLocked ? 'inherit' : 'rgb(255, 140, 0)',
+                          borderColor: isMacroLocked ? 'transparent' : 'rgba(255, 165, 0, 0.3)'
                         }
                       }}
                     >

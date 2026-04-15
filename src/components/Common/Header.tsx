@@ -20,6 +20,7 @@ import {
 } from "@chakra-ui/react";
 import { useContext, useState } from "react";
 import { useTranslation } from "@/src/i18n";
+import { ChevronLeftIcon } from "@chakra-ui/icons";
 
 function Header() {
   const { changeLanguage, i18n } = useTranslation("common");
@@ -90,6 +91,13 @@ function Header() {
       return;
     }
     setCurrentTab(tabItems[index].id);
+  };
+
+  const handleGoHome = () => {
+    if (isRecordingMacro) {
+      return;
+    }
+    setCurrentTab("homepage");
   };
 
   // 布局图标SVG
@@ -202,7 +210,30 @@ function Header() {
           px={6}
         >
           {/* 左侧信息区域 */}
-          <Flex align="center" gap={4} w="320px">
+          <Flex align="center" gap={3} w="320px">
+            <IconButton
+              aria-label={t("791")}
+              icon={<ChevronLeftIcon boxSize="18px" />}
+              variant="ghost"
+              size="sm"
+              onClick={handleGoHome}
+              isDisabled={isRecordingMacro}
+              title={isRecordingMacro ? t("792") : t("791")}
+              color="rgb(71, 85, 105)"
+              _hover={{
+                bg: "rgba(255, 165, 0, 0.08)",
+                color: "rgb(255, 140, 0)",
+                transform: isRecordingMacro ? "none" : "translateY(-1px)",
+              }}
+              _active={{
+                bg: "rgba(255, 165, 0, 0.1)",
+                transform: "translateY(0)",
+              }}
+              borderRadius="12px"
+              style={{
+                transition: "all 0.3s ease",
+              }}
+            />
             <Text fontSize="sm" fontWeight="500" color="rgb(71, 85, 105)">
               {t("61") + connectMode}
             </Text>
@@ -214,10 +245,10 @@ function Header() {
             </Text> */}
 
             {/* 电池图标 */}
-            <Flex align="center" gap={2}>
-              <Box position="relative" w="32px" h="18px">
+            {/* <Flex align="center" gap={2}>
+              <Box position="relative" w="32px" h="18px"> */}
                 {/* 电池外框 */}
-                <Box
+                {/* <Box
                   position="absolute"
                   top="0"
                   left="0"
@@ -227,9 +258,9 @@ function Header() {
                   borderColor="rgb(71, 85, 105)"
                   borderRadius="3px"
                   bg="rgba(255, 255, 255, 0.9)"
-                />
+                /> */}
                 {/* 电池电量 */}
-                <Box
+                {/* <Box
                   position="absolute"
                   top="2px"
                   left="2px"
@@ -244,9 +275,9 @@ function Header() {
                   }
                   borderRadius="1px"
                   transition="all 0.3s ease"
-                />
+                /> */}
                 {/* 电池正极 */}
-                <Box
+                {/* <Box
                   position="absolute"
                   top="6px"
                   right="-4px"
@@ -254,9 +285,9 @@ function Header() {
                   h="6px"
                   bg="rgb(71, 85, 105)"
                   borderRadius="0 2px 2px 0"
-                />
+                /> */}
                 {/* 充电图标 */}
-                {chargeFlag === 1 && (
+                {/* {chargeFlag === 1 && (
                   <Box
                     position="absolute"
                     top="50%"
@@ -275,7 +306,7 @@ function Header() {
               <Text fontSize="sm" fontWeight="500" color="rgb(71, 85, 105)">
                 {battery}%
               </Text>
-            </Flex>
+            </Flex> */}
           </Flex>
 
           {/* 中间 Tab 导航 */}

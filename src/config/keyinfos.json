@@ -1116,7 +1116,7 @@
         "name": "Left Button",
         "code": "L-BUTTON",
         "lang": "102",
-        "type": 16,
+        "type": 32,
         "value1": 1,
         "value2": 0,
         "value3": 0
@@ -1125,8 +1125,8 @@
         "name": "Middle Button",
         "code": "M-BUTTON",
         "lang": "105",
-        "type": 16,
-        "value1": 2,
+        "type": 32,
+        "value1": 4,
         "value2": 0,
         "value3": 0
     },
@@ -1134,8 +1134,8 @@
         "name": "Right Button",
         "code": "R-BUTTON",
         "lang": "104",
-        "type": 16,
-        "value1": 4,
+        "type": 32,
+        "value1": 2,
         "value2": 0,
         "value3": 0
     },
@@ -1143,7 +1143,7 @@
         "name": "Forward",
         "code": "Forward",
         "lang": "106",
-        "type": 16,
+        "type": 32,
         "value1": 16,
         "value2": 0,
         "value3": 0
@@ -1152,27 +1152,54 @@
         "name": "Backward",
         "code": "Backward",
         "lang": "107",
-        "type": 16,
+        "type": 32,
         "value1": 8,
         "value2": 0,
         "value3": 0
     },
     {
-        "name": "CTRL_A",
+        "name": "CTRL+A",
         "code": "CTRL_A",
         "lang": "123",
-        "type": 32,
+        "type": 16,
         "value1": 1,
         "value2": 4,
         "value3": 0
     },
     {
-        "name": "CTRL_C",
+        "name": "CTRL+C",
         "code": "CTRL_C",
         "lang": "80002",
-        "type": 32,
+        "type": 16,
         "value1": 1,
         "value2": 6,
+        "value3": 0
+    },
+    {
+        "name": "CTRL+V",
+        "code": "CTRL_V",
+        "lang": "152",
+        "type": 16,
+        "value1": 1,
+        "value2": 25,
+        "value3": 0
+    },
+    {
+        "name": "CTRL+S",
+        "code": "CTRL_S",
+        "lang": "153",
+        "type": 16,
+        "value1": 1,
+        "value2": 22,
+        "value3": 0
+    },
+    {
+        "name": "CTRL+Z",
+        "code": "CTRL_Z",
+        "lang": "154",
+        "type": 16,
+        "value1": 1,
+        "value2": 29,
         "value3": 0
     }
     ]

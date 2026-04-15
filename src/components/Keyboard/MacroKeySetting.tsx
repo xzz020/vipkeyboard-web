@@ -101,7 +101,7 @@ function MacroKeySetting({ selectedKeyIndex, fnLayer, onSave }: MacroKeySettingP
   };
 
   return (
-    <Flex gap={2} h="100%" minH="400px">
+    <Flex gap={2} h="100%" minH="300px">
       {/* 宏列表 */}
       <Box 
         flex="1"
@@ -324,7 +324,7 @@ function MacroKeySetting({ selectedKeyIndex, fnLayer, onSave }: MacroKeySettingP
             opacity={selectedKeyIndex === -1 || selectedMacro === -1 ? 0.6 : 1}
             pointerEvents={selectedKeyIndex === -1 || selectedMacro === -1 ? "none" : "auto"}
           >
-            {t("save")}
+            {t("591")}
           </Button>
         </Box>
       </Box>

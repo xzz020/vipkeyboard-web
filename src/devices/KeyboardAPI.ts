@@ -44,16 +44,46 @@ export class KeyboardAPI {
   }
 
   getConnectMode() {
-    //return (this.getProductId() == 0x000A) ? 'USB': '2.4G';
-    const productId = this.getProductId();
-    // 有线模式: pid: 0x000a
-    // 2.4G模式: pid: 0x3353
-    if (productId == 0x000a) {
-      return 'USB';
-    } else if (productId == 0x3353) {
-      return '2.4G';
+    const hid = this.getHID();
+    if (!hid) return "USB";
+
+    // 检查是否是 HidDeivce 实例，并获取内部的 _hidDevice
+    let webHidDevice = hid;
+    if (hid instanceof HidDeivce) {
+      webHidDevice = hid._hidDevice;
     }
-    return 'USB'; // 默认返回USB
+
+    if (!webHidDevice) return "USB";
+
+    const productId = webHidDevice.productId;
+    const vendorId = webHidDevice.vendorId;
+
+    // 获取底层的 HIDDevice
+    const device = webHidDevice._device;
+
+    // 1. 优先根据 PID/VID 识别蓝牙模式 (防止被识别为 2.4G)
+    if (
+      (vendorId === 0x0bda && productId === 0x4853) ||
+      (vendorId === 0x2717 && productId === 0x32b0)
+    ) {
+      return "BLE";
+    }
+
+    // 2. 根据 usagePage 识别 2.4G 模式 (优先于 USB 识别，解决 VID/PID 冲突问题)
+    const is24G = device?.collections?.some(
+      (collection: any) => collection.usagePage === 0xFF01
+    );
+
+    if (is24G || productId === 0x3353) {
+      return "2.4G";
+    }
+
+    // 3. 根据 PID 识别 USB 模式
+    if (productId === 0x000a || productId === 0xca89) {
+      return "USB";
+    }
+
+    return "USB"; // 默认返回USB
   }
 
   refresh(address: string) {
@@ -175,7 +205,10 @@ export class KeyboardAPI {
     });
 
     try {
-      await this.getHID().hid_write(paddedArray);
+      // 蓝牙模式下 reportId 可能是 0x03，这里尝试自动适配
+      const hid = this.getHID();
+      const reportId = hid.reportId;
+      await hid.hid_write(paddedArray, reportId);
     } catch (error) {
         console.log(error)
     }

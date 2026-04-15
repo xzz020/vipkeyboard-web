@@ -1,4 +1,9 @@
-import { MacroAction, MacroProfile } from "@/src/types/types";
+import {
+  MacroAction,
+  MacroProfile,
+  KeyboardProfile,
+  KeyInfo,
+} from "@/src/types/types";
 import { eventCode2Keycode } from "./keycode";
 import { shiftFrom16Bit, shiftTo16Bit } from "@/src/devices/KeyboardAPI";
 import keyInfoJson from "@/src/config/keyinfos.json";
@@ -184,4 +189,37 @@ export const evtToAction = (event: MouseEvent | KeyboardEvent | WheelEvent) => {
         const action = event.type == 'keydown' ? 1 : 0;
         return { name, code, type, action, time: 0, delay: 0 };
     }
+}
+
+/** 与 MacroKeySetting / KBKeySetting 一致：宏按键 type/fnType 为 0x70，序号为 code1 / fnCode1 */
+const MACRO_KEY_TYPE = 0x70;
+
+function keyInfoReferencesMacroIndex(k: KeyInfo, macroIndex: number): boolean {
+  return (
+    (k.type === MACRO_KEY_TYPE && k.code1 === macroIndex) ||
+    (k.fnType === MACRO_KEY_TYPE && k.fnCode1 === macroIndex)
+  );
+}
+
+/** 任意键盘配置方案中是否有按键绑定了该宏序号 */
+export function isMacroProfileIndexUsedByAnyKey(
+  macroIndex: number,
+  profiles: Pick<KeyboardProfile, "kbKeys">[]
+): boolean {
+  if (
+    typeof macroIndex !== "number" ||
+    !Number.isInteger(macroIndex) ||
+    macroIndex < 0 ||
+    !profiles?.length
+  ) {
+    return false;
+  }
+  for (const profile of profiles) {
+    const kbKeys = profile?.kbKeys;
+    if (!kbKeys?.length) continue;
+    for (const k of kbKeys) {
+      if (keyInfoReferencesMacroIndex(k, macroIndex)) return true;
+    }
+  }
+  return false;
 }

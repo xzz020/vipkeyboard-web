@@ -27,12 +27,21 @@ const promisify = (cb: Function) => () => {
 
 // 根据usage和usagePage, 筛选HID设备
 const filterHIDDevices = (devices: HIDDevice[]) =>
-  devices.filter((device) =>
-    device.collections?.some(
+  devices.filter((device) => {
+    // 检查是否有匹配的 usagePage 和 usage
+    const hasDriverUsage = device.collections?.some(
       (collection) =>
-        (collection.usagePage === 0xFF00 && collection.usage === 0x0001)
-    )
-  );
+        (collection.usagePage === 0xFF00 && collection.usage === 0x0001) || // USB
+        (collection.usagePage === 0xFF01 && collection.usage === 0x0010)    // 2.4G
+    );
+
+    // 检查是否是特定的蓝牙设备
+    const isBluetoothDevice = 
+      (device.vendorId === 0x0bda && device.productId === 0x4853) ||
+      (device.vendorId === 0x2717 && device.productId === 0x32b0);
+
+    return hasDriverUsage || isBluetoothDevice;
+  });
 
 // 生成一个随机的地址
 const getRandomAdress = () => {
@@ -110,15 +119,28 @@ export const WebHid = {
   },
 
   devices: async (requestAuthorize = false, filters:FilterDevice[] = []) => {
-    let devices = await WebHid.getFilteredDevices();
-    if (devices.length === 0 || requestAuthorize) {
+    if (requestAuthorize) {
       try {
         await WebHid.requestDevice(filters);
       } catch (error) {
-        return [];
+        console.error("requestDevice error:", error);
       }
-      devices = await WebHid.getFilteredDevices();
     }
+    
+    let devices = await WebHid.getFilteredDevices();
+    
+    // 如果没有找到设备且没有请求授权，尝试不带过滤条件的 getDevices (针对蓝牙)
+    if (devices.length === 0 && !requestAuthorize) {
+      try {
+        const allDevices = await navigator.hid.getDevices();
+        // 这里的 filterHIDDevices 内部已经包含了对蓝牙 VID/PID 的识别
+        const filtered = filterHIDDevices(allDevices);
+        if (filtered.length > 0) {
+          return filtered.map(addDeviceInfo);
+        }
+      } catch (e) {}
+    }
+
     return devices.map(addDeviceInfo);
   }
 };
@@ -230,15 +252,17 @@ export class HidDeivce {
   }
 
   // hid 写入数据
-  async hid_write(buffer: number[]) {
+  async hid_write(buffer: number[], reportId?: number) {
     await this.openPromise;
     const data = new Uint8Array(buffer.slice(1));
+    const targetReportId = reportId !== undefined ? reportId : this.reportId;
+    
     // 如果数据长度超过 reportCount，则截断数据
     if (data.length > this.reportCount) {
       const truncatedData = data.slice(0, this.reportCount);
-      await this._hidDevice?._device.sendReport(this.reportId, truncatedData);
+      await this._hidDevice?._device.sendReport(targetReportId, truncatedData);
     } else {
-      await this._hidDevice?._device.sendReport(this.reportId, data);
+      await this._hidDevice?._device.sendReport(targetReportId, data);
     }
   }
 

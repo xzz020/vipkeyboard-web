@@ -30,6 +30,7 @@ import {
 import { motion } from "framer-motion";
 import { MainContext } from "@/src/providers/MainProvider";
 import { useTranslation } from "@/src/i18n";
+
 import { WebHid } from "@/src/devices/WebHid";
 import type { WebHidDevice, FilterDevice } from "@/src/types/types";
 // 动画组件
@@ -46,19 +47,36 @@ function HomePage() {
   const [isBackgroundMenuOpen, setIsBackgroundMenuOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const toast = useToast();
-  const { connectKeyboard, t } = useContext(MainContext);
+  const { connectKeyboard, setCurrentTab, t } = useContext(MainContext);
   // 真实设备列表
   const [devices, setDevices] = useState<WebHidDevice[]>([]);
   const [loadingDevices, setLoadingDevices] = useState(false);
 
-  // 设备过滤器：限定到目标设备 (vid: 0x5566, pid: 0x000A) 以及 (vid: 0xA8A6, pid: 0x3353)
+  // 设备过滤器：限定到目标设备
   const hidFilters: FilterDevice[] = [
     { vendorId: 0x5566, productId: 0x000a, usagePage: 0xff00, usage: 0x0001 },
     { vendorId: 0xa8a6, productId: 0x3353, usagePage: 0xff01, usage: 0x0010 },
+    { vendorId: 0xabc9, productId: 0xca89, usagePage: 0xff00, usage: 0x0001 }, // USB
+    { vendorId: 0xabc9, productId: 0xca89, usagePage: 0xff01, usage: 0x0010 }, // 2.4G
+    
+   // { vendorId: 0x2717, productId: 0x32b0 }, // 蓝牙/其他 (未知设备示例)
   ];
 
   // 设备名称白名单（统一小写比较）
-  const allowedDeviceNames = new Set<string>(["keyboard", "mk1860","65x", "gaming keyboard"]);
+  const allowedDeviceNames = new Set<string>([
+    "keyboard",
+    "mk1860",
+    "65x",
+    "gaming keyboard",
+    "wirelessdevice",
+    "bluetooth radio",
+    "ajazz keyboard",
+    "k87",
+    "irs6 bt1",
+    "", // 允许空名称
+    "未知设备", // 允许中文“未知设备”
+    "unknown device", // 允许英文“unknown device”
+  ]);
   // 加载保存的背景设置
   useEffect(() => {
     const savedBackgroundType = localStorage.getItem("homeBackgroundType");
@@ -94,11 +112,9 @@ function HomePage() {
     setLoadingDevices(true);
     try {
       const all = await WebHid.devices(authorize, hidFilters);
-      const list = all.filter((dev) =>
-        allowedDeviceNames.has((dev.productName || "").trim().toLowerCase())
-      );
-      setDevices(list);
-      if (!authorize && list.length === 0) {
+      // 只要设备通过了 hidFilters (VID/PID/Usage) 过滤，就允许显示
+      setDevices(all);
+      if (!authorize && all.length === 0) {
         console.log("未发现已授权设备，可点击查找设备进行授权");
       }
     } catch (e) {
@@ -124,20 +140,22 @@ function HomePage() {
       window.dispatchEvent(event);
     } catch (_) {}
   };
-  const handleConnect = (address?: string) => {
+  const handleConnect = async (address?: string) => {
     const target = devices.find((d) => d.address === address);
-    const nameLower = (target?.productName || "").trim().toLowerCase();
-    if (!target || !allowedDeviceNames.has(nameLower)) {
+    if (!target) {
       toast({
-        title: "设备不支持",
-        description: "仅支持名称为 MK1860/MK1861 或 Gaming Keyboard 的设备",
+        title: "设备连接失败",
+        description: "未找到目标设备，请重新连接",
         status: "error",
         duration: 2000,
         isClosable: true,
       });
       return;
     }
-    connectKeyboard(hidFilters, address);
+    const ok = await connectKeyboard(hidFilters, address);
+    if (ok) {
+      setCurrentTab("kb-keyremap");
+    }
   };
 
   // 添加设备：触发授权并刷新设备列表
@@ -470,7 +488,7 @@ function HomePage() {
             >
               {t("9")}
             </Text>
-            <Text
+            {/* <Text
               fontSize={{ base: "lg", md: "xl" }}
               color="rgb(71, 85, 105)"
               fontWeight="500"
@@ -478,7 +496,7 @@ function HomePage() {
               lineHeight="1.6"
             >
               {t("810")}
-            </Text>
+            </Text> */}
           </MotionVStack>
 
           {/* 添加设备按钮 */}
@@ -516,7 +534,7 @@ function HomePage() {
                 boxShadow: "0 2px 8px rgba(255, 165, 0, 0.3)",
               }}
             >
-              {t("1081", { defaultValue: "+ 添加设备" })}
+              {t("1038", { defaultValue: "+ 添加设备" })}
             </Button>
           </MotionBox>
 
@@ -575,7 +593,7 @@ function HomePage() {
                         color="rgb(71, 85, 105)"
                         textAlign="center"
                       >
-                        {dev.productName || t("1064", { defaultValue: "未知设备" })}
+                        {dev.productName || t("1066", { defaultValue: "未知设备" })}
                       </Text>
                       <Box
                         w="full"
@@ -620,7 +638,7 @@ function HomePage() {
             textAlign="center"
           >
             <Text fontSize="sm" color="rgb(100, 116, 139)" fontWeight="500">
-              {t("813")}
+              {t("14")}
             </Text>
           </MotionBox>
         </VStack>

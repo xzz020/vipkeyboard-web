@@ -8,7 +8,11 @@
   "15": "Support Device List",
   "16": "Connect",
   "20": "粤ICP备00000000号-0",
-  "21": "Lenovo. All rights reserved.",
+  "21": "YJX. All rights reserved.",
+
+  "30": "Key Updated",
+  "31": "Changed to",
+  "32": "Please select the key to set",
 
   "51": "Key Remap",
   "52": "Lighting",
@@ -203,7 +207,7 @@
   "585": "Unknown error",
   "586": "Please enter the macro name",
   "587": "Tips",
-  "588": "Macro recording has reached the maximum number of actions (110 actions)",
+  "588": "Macro recording has reached the maximum number of actions",
   "589": "Maximum number of actions reached",
   "590": "Number of actions",
   "591": "Save",
@@ -218,6 +222,11 @@
   "607": "Minutes",
   "608": "Key Response Time Settings",
   "609": "Seconds",
+  "610": "In 2.4G mode and Bluetooth mode, the device will automatically enter sleep mode after a specified idle period,",
+  "611": "Idle Time Setting",
+  "612": "In 2.4G mode and Bluetooth mode, the device will automatically enter standby (backlight off) after a specified idle period.",
+  "613": "Never standby",
+  "614": "Never sleep",
 
   "700": "Firmware Update",
   "701": "Enter Firmware Update Mode",
@@ -267,6 +276,8 @@
   "788": "Already the latest version, no need to update",
   "789": "Firmware is being upgraded, please do not disconnect the connection...",
   "790": "Confirm",
+  "791": "Return to Home",
+  "792": "Cannot return to Home while recording macro",
 
   "800": "File type error",
   "801": "Please select a picture file",
@@ -279,6 +290,9 @@
   "811": "Connecting...",
   "812": "Connect Device",
   "813": "Support multiple gaming peripherals, providing professional drivers and custom functions",
+  "814": "Special keys cannot be modified. Please select other keys.",
+  "815": "The FN key cannot be changed, currently switched to the FN layer.",
+ "816": "Currently supported devices:Gaming Keybaord",
 
   "1000": "Ring Running Lamp",
   "1001": "Runners' Lamp",
@@ -318,6 +332,8 @@
   "1035": "cancel",
   "1036": "Retest",
   "1037": "Confirm change",
+  "1038": "+ Add Device",
+  "1039": "Loading device data, please wait...",
 
   "1049": "Single-mode keyboard firmware upgrade",
   "1050": "Save Key",
@@ -336,6 +352,11 @@
   "1063": "Please select the button to set",
   "1064": "Please enter the primary key first",
   "1065": "Please select at least one modifier key",
+  "1066": "BLE Device",
+  "1067": "Authorizing...",
+  "1070": "Saving key...",
+  "1071": "Saving lighting configuration to device...",
+  "1072": "This macro is already bound to a key, please unbind it first",
 
   "1101": "Rainbow Rolling",
   "1102": "Spectrometer",
@@ -374,8 +395,11 @@
   "1135": "Welcome diffusion",
   "1136": "Rainbow Gathering",
   "1137": "Hive",
-  "1138": "Spot diffusion",
+  "1138": "Lightning",
   "1139": "Square Gathering",
   "1140": "Sound Wave",
-  "1141": "Custom Mode"
+  "1141": "Custom Mode",
+  "1142": "Turn off the light"
+
+  
 }

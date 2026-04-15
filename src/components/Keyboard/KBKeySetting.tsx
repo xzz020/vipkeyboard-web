@@ -8,7 +8,11 @@ import {
   Text, 
   Button,
   useColorModeValue,
-  useToast
+  useToast,
+  Modal,
+  ModalOverlay,
+  ModalContent,
+  Spinner,
 } from "@chakra-ui/react";
 import { KeyInfo } from "@/src/types/types";
 import KBKeyboardView from "./KBKeyboardView";
@@ -62,6 +66,9 @@ function KBKeySetting() {
   const [isLoading, setIsLoading] = useState(true);
   // 添加一个标记，用于跟踪数据是否已加载
   const dataLoadedRef = useRef(false);
+
+  // 保存中loading状态
+  const [isSaving, setIsSaving] = useState(false);
 
   // 组合键 UI 状态
   const [modCtrl, setModCtrl] = useState(false);
@@ -204,7 +211,7 @@ function KBKeySetting() {
     // 检查是否有选中的按键
     if (selectedKeyIndex === -1) {
       toast({
-        title: "请先选择要设置的按键",
+        title: t("32"),
         status: "warning",
         duration: 2000,
         isClosable: true,
@@ -213,11 +220,15 @@ function KBKeySetting() {
     }
     
     try {
+      // 显示保存中loading
+      setIsSaving(true);
+
       // 深拷贝当前按键信息
       const newKeyInfos = _.cloneDeep(keyInfos);
       console.log("newKeyInfos", newKeyInfos, selectedKeyIndex);
       // 确保有足够的按键信息
       if (selectedKeyIndex >= newKeyInfos.length) {
+        setIsSaving(false);
         toast({
           title: "按键索引超出范围",
           status: "error",
@@ -245,28 +256,27 @@ function KBKeySetting() {
       // 更新配置文件
       updateKeyboardKeys(newKeyInfos);
       
-      // 更新当前显示的按键信息
-      setKeyInfos(newKeyInfos);
-      
       // 更新设备
       if (checkDeviceConnection()) {
         await connectedKeyboard!.setAllKeyInfo(newKeyInfos);
       }
 
-      // 显示成功提示
+      // 关闭loading，更新UI，显示成功提示
+      setIsSaving(false);
+      setKeyInfos(newKeyInfos);
+      setSelectedKey(null);
+
       toast({
-        //title: t("1051"),
         description: t("1053"),
         status: "success",
-        duration: 2000,
+        duration: 1500,
         isClosable: true,
+        position: "top",
       });
-
-      // 清除选中状态
-      setSelectedKey(null);
       
     } catch (error) {
       console.error("设置按键失败:", error);
+      setIsSaving(false);
       toast({
         title: "设置按键失败",
         description: "请检查设备连接状态",
@@ -347,11 +357,14 @@ function KBKeySetting() {
     }
     
     try {
+      setIsSaving(true);
+
       // 深拷贝当前按键信息
       const newKeyInfos = _.cloneDeep(keyInfos);
       console.log("newKeyInfos", newKeyInfos, selectedKeyIndex);
       // 确保有足够的按键信息
       if (selectedKeyIndex >= newKeyInfos.length) {
+        setIsSaving(false);
         toast({
           title: "按键索引超出范围",
           status: "error",
@@ -386,16 +399,25 @@ function KBKeySetting() {
       // 更新配置文件
       updateKeyboardKeys(newKeyInfos);
       
-      // 更新当前显示的按键信息
-      setKeyInfos(newKeyInfos);
-      
       // 更新设备
       if (checkDeviceConnection()) {
         await connectedKeyboard!.setAllKeyInfo(newKeyInfos);
       }
 
+      setIsSaving(false);
+      setKeyInfos(newKeyInfos);
+
+      toast({
+        description: t("1053"),
+        status: "success",
+        duration: 1500,
+        isClosable: true,
+        position: "top",
+      });
+
     } catch (error) {
       console.error("设置宏失败:", error);
+      setIsSaving(false);
       toast({
         title: "设置宏失败",
         description: "请检查设备连接状态和宏配置",
@@ -424,8 +446,11 @@ function KBKeySetting() {
     }
 
     try {
+      setIsSaving(true);
+
       const newKeyInfos = _.cloneDeep(keyInfos);
       if (selectedKeyIndex >= newKeyInfos.length) {
+        setIsSaving(false);
         toast({ title: "按键索引超出范围", status: "error", duration: 2000, isClosable: true });
         return;
       }
@@ -453,19 +478,28 @@ function KBKeySetting() {
       }
 
       updateKeyboardKeys(newKeyInfos);
-      setKeyInfos(newKeyInfos);
 
       // 同步到设备
       if (checkDeviceConnection()) {
         await connectedKeyboard!.setAllKeyInfo(newKeyInfos);
       }
 
-      toast({ title: t("1053"),  status: "info", duration: 1500, isClosable: true });
+      setIsSaving(false);
+      setKeyInfos(newKeyInfos);
+
+      toast({
+        description: t("1053"),
+        status: "success",
+        duration: 1500,
+        isClosable: true,
+        position: "top",
+      });
 
       // 重置输入区
       setModCtrl(false); setModShift(false); setModAlt(false); setModWin(false); setComboMainKey(null); keyInputRef.current?.reset?.();
     } catch (e) {
       console.error(e);
+      setIsSaving(false);
       toast({ title: "设置组合键失败", status: "error", duration: 2000, isClosable: true });
     }
   };
@@ -591,7 +625,7 @@ function KBKeySetting() {
               </Flex>
               <Text fontSize="lg" color={subTextColor}>+</Text>
               <KeyInput ref={keyInputRef} onChange={(k)=> setComboMainKey(k)} />
-              <Button colorScheme="orange" onClick={handleComboSave} isDisabled={!comboMainKey} w={"25rem"}>save</Button>
+              <Button colorScheme="orange" onClick={handleComboSave} isDisabled={!comboMainKey} w={"25rem"}>{t("591")}</Button>
             </Flex>
           ) : (
             // 其他按键设置界面
@@ -725,6 +759,45 @@ function KBKeySetting() {
           )}
         </Flex>
       </Box>
+
+      {/* 保存中Loading Modal */}
+      {isSaving && (
+        <Modal isOpen={true} onClose={() => {}} isCentered>
+          <ModalOverlay bg="rgba(0, 0, 0, 0.1)" backdropFilter="blur(8px)" />
+          <ModalContent
+            bg="rgba(255, 255, 255, 0.95)"
+            backdropFilter="blur(20px)"
+            borderRadius="20px"
+            p={8}
+            maxW="320px"
+            border="1px solid rgba(255, 165, 0, 0.2)"
+            boxShadow="0 8px 32px rgba(255, 165, 0, 0.1)"
+            style={{ WebkitBackdropFilter: "blur(20px)" }}
+          >
+            <Flex direction="column" align="center" justify="center">
+              <Box mb={6} position="relative">
+                <Spinner
+                  size="xl"
+                  thickness="3px"
+                  speed="0.8s"
+                  style={{
+                    color: "rgb(255, 140, 0)",
+                    filter: "drop-shadow(0 2px 4px rgba(255, 165, 0, 0.2))",
+                  }}
+                />
+              </Box>
+              <Text
+                fontSize="md"
+                fontWeight="500"
+                textAlign="center"
+                color="rgb(71, 85, 105)"
+              >
+                {t("1070")}
+              </Text>
+            </Flex>
+          </ModalContent>
+        </Modal>
+      )}
     </Box>
   );
 }

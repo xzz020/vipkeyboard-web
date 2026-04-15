@@ -9,7 +9,7 @@ import KBDeviceInfo from "./Keyboard/KBDeviceInfo";
 import Macro from "./Keyboard/Macro";
 import Header from "./Common/Header";
 import HomePage from "./Common/HomePage";
-import { Box, Text, Flex, Image } from "@chakra-ui/react";
+import { Box, Text, Flex, Image, Spinner } from "@chakra-ui/react";
 import { USBDetect } from "../shims/usb-detection";
 
 // 定义组件内常量
@@ -23,7 +23,8 @@ function MainKeyboard() {
     setDeviceOnline,
     currentTab,
     connectKeyboard,
-    t
+    keyboardConnectLoading,
+    t,
   } = useContext(MainContext);
 
   // 背景相关状态管理
@@ -197,8 +198,37 @@ function MainKeyboard() {
     };
   }, []);
 
-  // 根据设备状态渲染不同的内容
-  return deviceStatus ? (
+  const connectLoadingOverlay = keyboardConnectLoading ? (
+    <Flex
+      position="fixed"
+      top={0}
+      left={0}
+      right={0}
+      bottom={0}
+      zIndex={100000}
+      align="center"
+      justify="center"
+      flexDirection="column"
+      gap={4}
+      bg="rgba(15, 23, 42, 0.55)"
+      backdropFilter="blur(8px)"
+      style={{ WebkitBackdropFilter: "blur(8px)" }}
+    >
+      <Spinner
+        thickness="4px"
+        speed="0.65s"
+        emptyColor="rgba(255,255,255,0.2)"
+        color="orange.300"
+        size="xl"
+      />
+      <Text color="white" fontSize="md" fontWeight="600" textAlign="center" px={4}>
+        {t("1039")}
+      </Text>
+    </Flex>
+  ) : null;
+
+  // 根据设备状态与当前标签渲染（homepage 时显示首页，保持连接）
+  return deviceStatus && currentTab !== "homepage" ? (
     <Box 
       style={{
         width: "100%",
@@ -369,9 +399,13 @@ function MainKeyboard() {
           </Text>
         </Flex>
       )}
+      {connectLoadingOverlay}
     </Box>
   ) : (
-    <HomePage />
+    <>
+      <HomePage />
+      {connectLoadingOverlay}
+    </>
   );
 }
 
